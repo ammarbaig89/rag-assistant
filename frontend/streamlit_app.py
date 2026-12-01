@@ -562,14 +562,22 @@ const ctx = canvas.getContext('2d');
 
 let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
 function resize() {
-  W = canvas.clientWidth;
-  H = canvas.clientHeight;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
+  const rect = canvas.getBoundingClientRect();
+  const nextW = Math.round(rect.width);
+  const nextH = Math.round(rect.height);
+  if (!nextW || !nextH) return;
+  if (nextW === W && nextH === H) return;
+  W = nextW;
+  H = nextH;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 resize();
 window.addEventListener('resize', resize);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(resize).observe(canvas);
+}
 
 // Spring physics state for hold / squeeze / drag / release bounce
 let isHolding = false;
@@ -670,6 +678,8 @@ function drawBlobPath(radius, t, squeezeAmt, tiltAngle) {
 
 let last = performance.now();
 function animate(now) {
+  resize();
+  if (!W || !H) { requestAnimationFrame(animate); return; }
   const dt = Math.min(0.035, (now - last) / 1000);
   last = now;
   const t = now * 0.001;
