@@ -400,54 +400,87 @@ st.markdown(
         color: #FFFFFF !important;
     }}
 
-    /* ── Minimal Aesthetic Frosted Message Box (With Built-in PDF Attach) ── */
+    /* ── Sculpted Single-Layer Frosted Glass Message Box ─────────────────── */
     [data-testid="stChatInput"] {{
-        max-width: 700px;
+        max-width: 680px;
         margin: 0 auto !important;
-        padding: 0.3rem 0.5rem !important;
-        background: rgba(255, 255, 255, 0.92) !important;
-        backdrop-filter: blur(24px) saturate(150%) !important;
-        -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
-        border-radius: 26px !important;
-        border: 1px solid rgba(255, 128, 82, 0.28) !important;
+        padding: 0.42rem 0.55rem !important;
+        background: rgba(255, 255, 255, 0.82) !important;
+        backdrop-filter: blur(28px) saturate(170%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(255, 255, 255, 0.96) !important;
         box-shadow:
-            0 14px 36px rgba(29, 26, 24, 0.07),
-            0 0 0 4px rgba(255, 120, 78, 0.07),
-            inset 0 1px 0 #FFFFFF !important;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+            0 18px 42px rgba(29, 26, 24, 0.08),
+            0 4px 16px rgba(255, 92, 42, 0.08),
+            inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+        transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease !important;
     }}
     [data-testid="stChatInput"]:focus-within {{
-        border-color: rgba(255, 74, 28, 0.5) !important;
+        background: rgba(255, 255, 255, 0.95) !important;
+        border-color: rgba(255, 92, 42, 0.34) !important;
         box-shadow:
-            0 16px 40px rgba(255, 74, 28, 0.11),
-            0 0 0 4px rgba(255, 74, 28, 0.10),
-            inset 0 1px 0 #FFFFFF !important;
+            0 20px 46px rgba(29, 26, 24, 0.09),
+            0 0 0 4px rgba(255, 92, 42, 0.09),
+            inset 0 1px 0 rgba(255, 255, 255, 1) !important;
     }}
-    [data-testid="stChatInput"] > div {{ background: transparent !important; }}
+    /* Remove EVERY inner Streamlit/BaseWeb nested box border */
+    [data-testid="stChatInput"] > div,
+    [data-testid="stChatInput"] > div > div,
+    [data-testid="stChatInput"] [data-baseweb="base-input"],
+    [data-testid="stChatInput"] [data-baseweb="textarea"] {{
+        background: transparent !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+    }}
     [data-testid="stChatInput"] textarea {{
         color: var(--ink-primary) !important;
         background: transparent !important;
-        font-size: 0.92rem !important;
-        padding-top: 0.55rem !important;
-        padding-bottom: 0.55rem !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        font-size: 0.93rem !important;
+        font-weight: 400 !important;
+        padding: 0.45rem 0.5rem !important;
     }}
-    [data-testid="stChatInput"] textarea::placeholder {{ color: #9F9890 !important; }}
-    [data-testid="stChatInput"] button[data-testid="stChatInputSubmitButton"] {{
-        background: linear-gradient(135deg, #FF5526, #FF7B50) !important;
-        color: #FFFFFF !important;
-        border-radius: 50% !important;
+    [data-testid="stChatInput"] textarea::placeholder {{
+        color: #9A938B !important;
+    }}
+    /* Left Attach (+) Circular Glass Button */
+    [data-testid="stChatInput"] button:not([data-testid="stChatInputSubmitButton"]) {{
         width: 36px !important;
         height: 36px !important;
-        box-shadow: 0 4px 12px rgba(255, 74, 28, 0.28) !important;
-    }}
-    [data-testid="stChatInput"] button:not([data-testid="stChatInputSubmitButton"]) {{
-        color: var(--ink-secondary) !important;
         border-radius: 50% !important;
-        transition: background 0.15s ease, color 0.15s ease !important;
+        background: rgba(29, 26, 24, 0.045) !important;
+        color: var(--ink-secondary) !important;
+        border: 1px solid rgba(29, 26, 24, 0.06) !important;
+        transition: all 0.18s ease !important;
     }}
     [data-testid="stChatInput"] button:not([data-testid="stChatInputSubmitButton"]):hover {{
-        background: rgba(255, 74, 28, 0.09) !important;
+        background: rgba(255, 74, 28, 0.12) !important;
         color: var(--ember-core) !important;
+        border-color: rgba(255, 74, 28, 0.25) !important;
+        transform: scale(1.05);
+    }}
+    /* Right Glossy 3D Ember Send Button */
+    [data-testid="stChatInput"] button[data-testid="stChatInputSubmitButton"] {{
+        width: 38px !important;
+        height: 38px !important;
+        border-radius: 50% !important;
+        background: linear-gradient(135deg, #FF5526 0%, #FF7C50 100%) !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(255, 255, 255, 0.35) !important;
+        box-shadow:
+            0 6px 16px rgba(255, 74, 28, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+        transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+    }}
+    [data-testid="stChatInput"] button[data-testid="stChatInputSubmitButton"]:hover {{
+        transform: scale(1.06) translateY(-1px) !important;
+        box-shadow:
+            0 8px 20px rgba(255, 74, 28, 0.42),
+            inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
     }}
 
     /* ── Real Chatbot Message Bubbles ────────────────────────────────────── */
