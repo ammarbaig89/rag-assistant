@@ -11,7 +11,7 @@ st.set_page_config(
     page_title="Ember RAG · AI Document Assistant",
     page_icon="🟠",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 # ── Multi-Chat Session State ──────────────────────────────────────────────────
@@ -45,6 +45,68 @@ def check_backend_health() -> bool:
         return False
 
 
+# ── Clean Modal Dialogs (Triggered from Slim Icon Rail & Top-Right Pill) ─────
+@st.dialog("Upload & Index PDF")
+def open_upload_dialog():
+    st.caption("Uploaded PDFs are chunked, embedded, and stored in ChromaDB.")
+    uploaded = st.file_uploader("Choose a PDF file", type=["pdf"])
+    if st.button("⚡ Index PDF", type="primary", use_container_width=True, disabled=uploaded is None):
+        with st.spinner("Chunking & embedding PDF..."):
+            try:
+                r = requests.post(
+                    f"{API}/ingest",
+                    files={"file": (uploaded.name, uploaded.getvalue(), "application/pdf")},
+                    timeout=120,
+                )
+                if r.ok:
+                    chunks = r.json()["chunks_indexed"]
+                    st.session_state.indexed_docs.append(
+                        {"name": uploaded.name, "chunks": chunks}
+                    )
+                    st.success(f"Indexed {chunks} chunks from {uploaded.name}.")
+                else:
+                    st.error(r.text)
+            except requests.RequestException as exc:
+                st.error(f"Backend unreachable: {exc}")
+
+    if st.session_state.indexed_docs:
+        st.divider()
+        st.markdown("**Indexed This Session**")
+        for doc in st.session_state.indexed_docs:
+            st.markdown(f"- `{doc['name']}` — **{doc['chunks']} chunks**")
+
+
+@st.dialog("Conversations")
+def open_chats_dialog():
+    if st.button("＋ Start New Chat", type="primary", use_container_width=True):
+        create_new_chat()
+        st.rerun()
+    st.divider()
+    for cid, cdata in reversed(list(st.session_state.chats.items())):
+        is_current = cid == st.session_state.active_chat_id
+        label = ("🟠 " if is_current else "💬 ") + cdata["title"]
+        if st.button(label, key=f"dlg_chat_{cid}", use_container_width=True):
+            st.session_state.active_chat_id = cid
+            st.rerun()
+
+
+@st.dialog("System Status")
+def open_status_dialog():
+    online = check_backend_health()
+    total_chunks = sum(d["chunks"] for d in st.session_state.indexed_docs)
+    if online:
+        st.success("FastAPI Backend is Online (http://127.0.0.1:8000)")
+    else:
+        st.warning("FastAPI Backend is Offline — run `uvicorn backend.api.main:app --reload`")
+    st.markdown(
+        f"""
+        - **PDFs Indexed (session):** {len(st.session_state.indexed_docs)}
+        - **Chunks Indexed (session):** {total_chunks}
+        - **Active Chats:** {len(st.session_state.chats)}
+        """
+    )
+
+
 is_empty_chat = len(active_chat()["messages"]) == 0
 
 empty_lock_css = (
@@ -54,20 +116,20 @@ empty_lock_css = (
         height: 100vh !important;
     }
     .block-container {
-        padding-top: 1.6rem !important;
+        padding-top: 0.75rem !important;
         padding-bottom: 1rem !important;
     }
     """
     if is_empty_chat
     else """
     .block-container {
-        padding-top: 1.8rem !important;
+        padding-top: 1.2rem !important;
         padding-bottom: 6.5rem !important;
     }
     """
 )
 
-# ── Warm Alabaster Stone & Molten Ember · Editorial Glass UI ─────────────────
+# ── Warm Alabaster Stone & Molten Ember · Slim Icon-Rail Editorial UI ────────
 st.markdown(
     f"""
     <style>
@@ -79,10 +141,10 @@ st.markdown(
         --ink-secondary: #6E6760;
         --ember-core: #FF4A1C;
         --ember-warm: #FF784E;
-        --soft-line: rgba(29, 26, 24, 0.08);
+        --soft-line: rgba(29, 26, 24, 0.07);
     }}
 
-    /* Airy Warm Stone canvas with delicate ember corner washes & soft studio micro-grid */
+    /* Airy Warm Stone canvas with delicate ember corner washes & soft micro-grid */
     .stApp, [data-testid="stAppViewContainer"] {{
         background:
             radial-gradient(circle at 18% 18%, rgba(255, 134, 86, 0.14), transparent 44%),
@@ -93,7 +155,7 @@ st.markdown(
         font-family: 'Plus Jakarta Sans', sans-serif;
     }}
 
-    /* Subtle studio diamond grid behind the center stage */
+    /* Subtle fading micro-grid behind center orb */
     .stApp::before {{
         content: "";
         position: fixed;
@@ -103,16 +165,20 @@ st.markdown(
             linear-gradient(rgba(29, 26, 24, 0.028) 1px, transparent 1px),
             linear-gradient(90deg, rgba(29, 26, 24, 0.028) 1px, transparent 1px);
         background-size: 38px 38px;
-        mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.85) 0%, transparent 62%);
-        -webkit-mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.85) 0%, transparent 62%);
+        mask-image: radial-gradient(circle at 52% 45%, rgba(0, 0, 0, 0.85) 0%, transparent 60%);
+        -webkit-mask-image: radial-gradient(circle at 52% 45%, rgba(0, 0, 0, 0.85) 0%, transparent 60%);
         z-index: 0;
     }}
 
-    /* Remove default Streamlit chrome & dark bottom bar */
+    /* Hide Streamlit default chrome & bottom dark container */
     #MainMenu, footer {{ visibility: hidden; display: none; }}
     header[data-testid="stHeader"] {{
         background: transparent !important;
-        height: 2.4rem !important;
+        height: 0.5rem !important;
+    }}
+    [data-testid="stSidebarCollapseButton"],
+    [data-testid="collapsedControl"] {{
+        display: none !important;
     }}
     [data-testid="stBottom"],
     [data-testid="stBottom"] > div,
@@ -122,11 +188,11 @@ st.markdown(
         border: none !important;
         box-shadow: none !important;
         padding-top: 0.1rem !important;
-        padding-bottom: 1.4rem !important;
+        padding-bottom: 1.35rem !important;
     }}
 
     .block-container {{
-        max-width: 780px;
+        max-width: 820px;
         margin: 0 auto;
         position: relative;
         z-index: 1;
@@ -139,144 +205,137 @@ st.markdown(
         border: none !important;
     }}
 
-    /* ── Clean Frosted Sidebar ───────────────────────────────────────────── */
+    /* ── Slim Crisp-White Left Icon Rail (Exact Reference Sidebar!) ──────── */
     section[data-testid="stSidebar"] {{
-        background: rgba(250, 249, 246, 0.88) !important;
-        backdrop-filter: blur(24px) !important;
-        -webkit-backdrop-filter: blur(24px) !important;
+        width: 74px !important;
+        min-width: 74px !important;
+        max-width: 74px !important;
+        background: rgba(255, 255, 255, 0.94) !important;
+        backdrop-filter: blur(20px) !important;
         border-right: 1px solid var(--soft-line) !important;
+        box-shadow: 4px 0 24px rgba(29, 26, 24, 0.04);
     }}
     section[data-testid="stSidebar"] > div:first-child {{
-        padding-top: 1.1rem !important;
+        padding: 1.15rem 0.6rem !important;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }}
-    section[data-testid="stSidebar"] hr {{
-        border-color: var(--soft-line) !important;
-        margin: 0.9rem 0 !important;
-    }}
-    .sidebar-brand {{
-        display: flex; align-items: center; gap: 0.6rem;
-        margin-bottom: 0.85rem;
-    }}
-    .brand-orb {{
-        width: 22px; height: 22px; border-radius: 50%;
-        background: radial-gradient(circle at 35% 28%, #FFB89E 0%, #FF5722 58%, #2C2224 100%);
-        box-shadow: 0 4px 10px rgba(255, 74, 28, 0.32);
-    }}
-    .brand-name {{
-        font-weight: 700; font-size: 1rem; letter-spacing: -0.02em; color: var(--ink-primary);
-    }}
-    .sidebar-section-label {{
-        font-size: 0.69rem; font-weight: 700; text-transform: uppercase;
-        letter-spacing: 0.09em; color: var(--ink-secondary);
-        margin: 0.15rem 0 0.45rem 0.1rem;
+    section[data-testid="stSidebar"] .stVerticalBlock {{
+        gap: 0.65rem !important;
+        align-items: center !important;
     }}
 
-    [data-testid="stFileUploaderDropzone"] {{
-        background: #FFFFFF !important;
-        border: 1.5px dashed rgba(255, 74, 28, 0.36) !important;
-        border-radius: 16px !important;
-        padding: 0.8rem 0.7rem !important;
+    /* Rail Top Brand Mark */
+    .rail-logo {{
+        width: 36px; height: 36px;
+        border-radius: 50%;
+        margin: 0 auto 2.8rem auto;
+        background: radial-gradient(circle at 32% 28%, #FFD2C2 0%, #FF5526 52%, #2B2123 100%);
+        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.28), inset 0 1px 4px rgba(255, 255, 255, 0.8);
     }}
-    [data-testid="stFileUploaderDropzone"] div,
-    [data-testid="stFileUploaderDropzone"] span,
-    [data-testid="stFileUploaderDropzone"] small {{
-        color: var(--ink-secondary) !important;
-    }}
-    [data-testid="stFileUploaderDropzone"] button {{
-        background: #FAF9F6 !important;
+
+    /* Rail Circular Icon Buttons */
+    section[data-testid="stSidebar"] .stButton > button {{
+        width: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 1.08rem !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        box-shadow: none !important;
         color: var(--ink-primary) !important;
-        border: 1px solid rgba(29, 26, 24, 0.14) !important;
-        border-radius: 10px !important;
-        font-weight: 600 !important;
+        transition: all 0.2s ease !important;
+    }}
+    section[data-testid="stSidebar"] .stButton > button:hover {{
+        background: rgba(255, 74, 28, 0.09) !important;
+        border-color: rgba(255, 74, 28, 0.18) !important;
+        transform: scale(1.06) !important;
+    }}
+    /* Highlighted Active Top Icon (Warm Soft Halo like Reference!) */
+    section[data-testid="stSidebar"] button[kind="primary"] {{
+        background: radial-gradient(circle at 35% 30%, #FFE4D6 0%, #FFD0B8 55%, #F2DDD2 100%) !important;
+        border: 1px solid rgba(255, 120, 78, 0.28) !important;
+        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.16) !important;
+        color: var(--ink-primary) !important;
+    }}
+    section[data-testid="stSidebar"] button[kind="primary"] * {{
+        color: var(--ink-primary) !important;
     }}
 
-    .sidebar-status {{
-        display: flex; align-items: center; justify-content: space-between;
-        padding: 0.52rem 0.72rem; border-radius: 12px;
-        background: #FFFFFF; border: 1px solid var(--soft-line);
-        font-size: 0.75rem; color: var(--ink-secondary);
+    .rail-spacer {{ height: 32vh; }}
+    .rail-dot-wrap {{
+        display: flex; justify-content: center; margin-top: 0.4rem;
     }}
-    .status-left {{
-        display: inline-flex; align-items: center; gap: 0.4rem;
-        font-weight: 600; color: var(--ink-primary);
+    .dot-live {{
+        width: 9px; height: 9px; border-radius: 50%;
+        background: #10B981;
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
     }}
-    .dot-live {{ width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 3px rgba(16,185,129,0.18); }}
-    .dot-off  {{ width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; }}
-
-    .doc-pill {{
-        display: flex; justify-content: space-between; align-items: center;
-        padding: 0.46rem 0.7rem; margin-bottom: 0.38rem;
-        border-radius: 11px; background: #FFFFFF; border: 1px solid var(--soft-line);
-        font-size: 0.79rem; color: var(--ink-primary);
-    }}
-    .doc-chunks {{
-        font-family: 'JetBrains Mono', monospace; font-size: 0.69rem;
-        padding: 0.12rem 0.44rem; border-radius: 999px;
-        background: rgba(255, 74, 28, 0.11); color: #C2330C;
+    .dot-off {{
+        width: 9px; height: 9px; border-radius: 50%;
+        background: #F59E0B;
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
     }}
 
     /* ── Editorial Two-Tone Headline ABOVE the Sphere ────────────────────── */
     .hero-headline {{
         text-align: center;
-        margin-top: 0.6rem;
-        margin-bottom: -0.25rem;
+        margin-top: 0.15rem;
+        margin-bottom: -0.35rem;
         line-height: 1.18;
         letter-spacing: -0.03em;
         font-size: 2.15rem;
         font-weight: 700;
         animation: fadeUp 0.55s ease-out both;
     }}
-    .hl-muted {{
-        color: var(--ink-muted);
-        font-weight: 600;
-    }}
-    .hl-strong {{
-        color: var(--ink-primary);
-        font-weight: 700;
-    }}
+    .hl-muted {{ color: var(--ink-muted); font-weight: 600; }}
+    .hl-strong {{ color: var(--ink-primary); font-weight: 700; }}
 
     @keyframes fadeUp {{
         from {{ opacity: 0; transform: translateY(10px); }}
         to   {{ opacity: 1; transform: translateY(0); }}
     }}
 
-    /* ── Sleek Pill Suggestion Chips (Just Above Composer) ───────────────── */
+    /* ── Frosted Pill Buttons (Top-Right Action + 4 Suggestion Chips) ────── */
     .stButton > button {{
         border-radius: 999px !important;
-        padding: 0.48rem 0.9rem !important;
+        padding: 0.48rem 0.95rem !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 500 !important;
-        font-size: 0.8rem !important;
+        font-size: 0.81rem !important;
         color: var(--ink-primary) !important;
-        background: rgba(255, 255, 255, 0.82) !important;
+        background: rgba(255, 255, 255, 0.86) !important;
         backdrop-filter: blur(14px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.98) !important;
-        box-shadow:
-            0 3px 10px rgba(29, 26, 24, 0.05),
-            inset 0 1px 0 #FFFFFF !important;
+        border: 1px solid rgba(255, 255, 255, 1) !important;
+        box-shadow: 0 3px 12px rgba(29, 26, 24, 0.05), inset 0 1px 0 #FFFFFF !important;
         transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
         white-space: nowrap !important;
     }}
     .stButton > button:hover:not(:disabled) {{
         transform: translateY(-2px) !important;
         background: #FFFFFF !important;
-        border-color: rgba(255, 74, 28, 0.4) !important;
+        border-color: rgba(255, 74, 28, 0.38) !important;
         box-shadow: 0 8px 18px rgba(255, 74, 28, 0.12) !important;
     }}
     .stButton > button:active:not(:disabled) {{
         transform: translateY(1px) !important;
     }}
 
-    /* Primary Ember Pill Button (Sidebar) */
-    button[kind="primary"] {{
+    /* Primary Ember Pill Button inside Dialogs */
+    div[data-testid="stDialog"] button[kind="primary"] {{
         background: linear-gradient(135deg, #FF5526 0%, #FF784E 100%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.35) !important;
+        border: none !important;
         box-shadow: 0 6px 18px rgba(255, 74, 28, 0.28) !important;
     }}
-    button[kind="primary"], button[kind="primary"] * {{ color: #FFFFFF !important; }}
-    button[kind="primary"]:hover:not(:disabled) {{
-        background: linear-gradient(135deg, #FF4716 0%, #FF6B3D 100%) !important;
-        box-shadow: 0 10px 24px rgba(255, 74, 28, 0.36) !important;
+    div[data-testid="stDialog"] button[kind="primary"],
+    div[data-testid="stDialog"] button[kind="primary"] * {{
+        color: #FFFFFF !important;
     }}
 
     /* ── Glowing White Frosted Composer (Matches Reference Input) ────────── */
@@ -299,9 +358,7 @@ st.markdown(
         background: transparent !important;
         font-size: 0.93rem !important;
     }}
-    [data-testid="stChatInput"] textarea::placeholder {{
-        color: #A19A92 !important;
-    }}
+    [data-testid="stChatInput"] textarea::placeholder {{ color: #A19A92 !important; }}
     [data-testid="stChatInputSubmitButton"] {{
         background: linear-gradient(135deg, #FF5526, #FF7D54) !important;
         color: #FFFFFF !important;
@@ -389,81 +446,40 @@ def render_sources(sources: list[dict]) -> None:
         )
 
 
-# ── Sidebar: Chats + Knowledge Base + Quiet API Status ───────────────────────
+# ── Slim Crisp-White Left Icon Rail ───────────────────────────────────────────
 with st.sidebar:
-    st.markdown(
-        """
-        <div class="sidebar-brand">
-            <div class="brand-orb"></div>
-            <div class="brand-name">Ember RAG</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="rail-logo" title="Ember RAG"></div>', unsafe_allow_html=True)
 
-    if st.button("＋ New Chat", type="primary", use_container_width=True):
+    if st.button("✨", key="rail_new", type="primary", help="New Chat"):
         create_new_chat()
         st.rerun()
 
-    st.divider()
-    st.markdown('<div class="sidebar-section-label">Conversations</div>', unsafe_allow_html=True)
-    for cid, cdata in reversed(list(st.session_state.chats.items())):
-        is_current = cid == st.session_state.active_chat_id
-        prefix = "🟠 " if is_current else "💬 "
-        if st.button(prefix + cdata["title"], key=f"chat_{cid}", use_container_width=True):
-            st.session_state.active_chat_id = cid
-            st.rerun()
+    if st.button("💬", key="rail_chats", help="Conversations"):
+        open_chats_dialog()
 
-    st.divider()
-    st.markdown('<div class="sidebar-section-label">Knowledge Base (PDF)</div>', unsafe_allow_html=True)
-    uploaded = st.file_uploader("Upload PDF", type=["pdf"], label_visibility="collapsed")
+    if st.button("📄", key="rail_pdf", help="Upload & Index PDFs"):
+        open_upload_dialog()
 
-    if st.button("⚡ Index PDF", use_container_width=True, disabled=uploaded is None):
-        with st.spinner("Indexing PDF..."):
-            try:
-                r = requests.post(
-                    f"{API}/ingest",
-                    files={"file": (uploaded.name, uploaded.getvalue(), "application/pdf")},
-                    timeout=120,
-                )
-                if r.ok:
-                    chunks = r.json()["chunks_indexed"]
-                    st.session_state.indexed_docs.append(
-                        {"name": uploaded.name, "chunks": chunks}
-                    )
-                    st.success(f"Indexed {chunks} chunks.")
-                else:
-                    st.error(r.text)
-            except requests.RequestException as exc:
-                st.error(f"Backend unreachable: {exc}")
+    if st.button("⚙️", key="rail_status", help="System Status"):
+        open_status_dialog()
 
-    if st.session_state.indexed_docs:
-        for doc in st.session_state.indexed_docs:
-            safe_name = html.escape(doc["name"])
-            st.markdown(
-                f"""
-                <div class="doc-pill">
-                    <span>{safe_name}</span>
-                    <span class="doc-chunks">{doc['chunks']}</span>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    st.divider()
+    st.markdown('<div class="rail-spacer"></div>', unsafe_allow_html=True)
     is_online = check_backend_health()
     dot_cls = "dot-live" if is_online else "dot-off"
-    status_text = "API Online" if is_online else "API Offline"
-    total_chunks = sum(d["chunks"] for d in st.session_state.indexed_docs)
+    tip = "FastAPI Online" if is_online else "FastAPI Offline"
     st.markdown(
-        f"""
-        <div class="sidebar-status">
-            <span class="status-left"><span class="{dot_cls}"></span>{status_text}</span>
-            <span>{len(st.session_state.indexed_docs)} PDFs · {total_chunks} ch</span>
-        </div>
-        """,
+        f'<div class="rail-dot-wrap" title="{tip}"><span class="{dot_cls}"></span></div>',
         unsafe_allow_html=True,
     )
+
+
+# ── Top-Right Floating Pill (Matches Reference "+ Connect Wallet" Pill) ──────
+_, top_right = st.columns([5.2, 1.5])
+with top_right:
+    doc_count = len(st.session_state.indexed_docs)
+    pill_label = f"＋ Upload PDF ({doc_count})" if doc_count else "＋ Upload PDF"
+    if st.button(pill_label, key="top_upload_pill", use_container_width=True):
+        open_upload_dialog()
 
 
 # ── Interactive Crystal-Glass 3D Ember Sphere + Mirror Floor Reflection ───────
@@ -475,13 +491,13 @@ CRYSTAL_EMBER_ORB_HTML = """
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   html, body {
     margin: 0; padding: 0;
-    width: 100%; height: 310px;
+    width: 100%; height: 295px;
     background: transparent;
     overflow: hidden;
   }
   canvas {
     width: 100%;
-    height: 310px;
+    height: 295px;
     display: block;
     cursor: grab;
     touch-action: none;
@@ -521,10 +537,10 @@ let ox = 0, oy = 0, vox = 0, voy = 0;
 let glowEnergy = 0;
 let shockwaves = [], sparks = [];
 
-const BASE_R = 86;
+const BASE_R = 84;
 
 function getCenter() {
-  return { cx: W / 2, cy: 122 };
+  return { cx: W / 2, cy: 116 };
 }
 
 function throwLight(intensity = 1) {
@@ -594,7 +610,6 @@ function drawCrystalSphere(t, alphaMult = 1) {
   ctx.save();
   ctx.globalAlpha = alphaMult;
 
-  // Outer crystal-ember glass shell
   ctx.beginPath();
   ctx.arc(0, 0, BASE_R, 0, Math.PI * 2);
   const shellGrad = ctx.createRadialGradient(-BASE_R * 0.34, -BASE_R * 0.38, 6, 0, 0, BASE_R * 1.05);
@@ -605,13 +620,11 @@ function drawCrystalSphere(t, alphaMult = 1) {
   ctx.fillStyle = shellGrad;
   ctx.fill();
 
-  // Clip crisp inner glass sphere
   ctx.save();
   ctx.beginPath();
   ctx.arc(0, 0, BASE_R - 6, 0, Math.PI * 2);
   ctx.clip();
 
-  // Deep luminous volcanic-espresso glass body
   const bodyGrad = ctx.createRadialGradient(0, 26, 8, 0, 8, BASE_R);
   bodyGrad.addColorStop(0, '#574548');
   bodyGrad.addColorStop(0.55, '#2E2326');
@@ -619,7 +632,6 @@ function drawCrystalSphere(t, alphaMult = 1) {
   ctx.fillStyle = bodyGrad;
   ctx.fillRect(-BASE_R, -BASE_R, BASE_R * 2, BASE_R * 2);
 
-  // Flowing molten ember aurora upper wave
   const waveY = -2 + Math.sin(t * 1.65) * 6.5 - glowEnergy * 5;
   ctx.beginPath();
   ctx.moveTo(-BASE_R * 1.2, -BASE_R * 1.2);
@@ -642,7 +654,6 @@ function drawCrystalSphere(t, alphaMult = 1) {
   ctx.fillStyle = emberGrad;
   ctx.fill();
 
-  // Bottom warm caustic light refraction (like a real crystal glass marble!)
   const caustic = ctx.createRadialGradient(10, BASE_R * 0.62, 4, 0, BASE_R * 0.68, BASE_R * 0.72);
   caustic.addColorStop(0, `rgba(255, 198, 156, ${0.46 + glowEnergy * 0.28})`);
   caustic.addColorStop(0.5, `rgba(255, 96, 44, ${0.22 + glowEnergy * 0.2})`);
@@ -652,7 +663,6 @@ function drawCrystalSphere(t, alphaMult = 1) {
   ctx.arc(0, BASE_R * 0.62, BASE_R * 0.72, 0, Math.PI * 2);
   ctx.fill();
 
-  // Sharp curved crystal specular highlight (top-left glass arc)
   ctx.save();
   ctx.rotate(-0.62);
   ctx.beginPath();
@@ -665,7 +675,6 @@ function drawCrystalSphere(t, alphaMult = 1) {
   ctx.fill();
   ctx.restore();
 
-  // Secondary right-side crystal rim gleam
   ctx.save();
   ctx.rotate(0.72);
   ctx.beginPath();
@@ -674,9 +683,8 @@ function drawCrystalSphere(t, alphaMult = 1) {
   ctx.fill();
   ctx.restore();
 
-  ctx.restore(); // end inner clip
+  ctx.restore();
 
-  // Crisp glass rim stroke
   ctx.beginPath();
   ctx.arc(0, 0, BASE_R - 1, 0, Math.PI * 2);
   ctx.strokeStyle = `rgba(255, 255, 255, ${0.62 + glowEnergy * 0.3})`;
@@ -739,7 +747,6 @@ function animate(now) {
   const x = cx + ox;
   const y = cy + oy + floatY;
 
-  // 1. Soft radiant glow behind sphere
   ctx.save();
   const auraR = BASE_R * (1.42 + glowEnergy * 0.65);
   const aura = ctx.createRadialGradient(x, y, BASE_R * 0.4, x, y, auraR);
@@ -752,7 +759,6 @@ function animate(now) {
   ctx.fill();
   ctx.restore();
 
-  // 2. Mirror reflection directly underneath the sphere (matching reference!)
   ctx.save();
   const reflectY = cy + BASE_R * 2 + 8 - floatY * 0.45;
   ctx.translate(x, reflectY);
@@ -760,7 +766,6 @@ function animate(now) {
   drawCrystalSphere(t, 0.24);
   ctx.restore();
 
-  // Soft fade mask over reflection so it melts cleanly into the alabaster floor
   const fadeMask = ctx.createLinearGradient(0, cy + BASE_R + 4, 0, H);
   fadeMask.addColorStop(0, 'rgba(236, 236, 229, 0.12)');
   fadeMask.addColorStop(0.45, 'rgba(233, 233, 226, 0.72)');
@@ -769,7 +774,6 @@ function animate(now) {
   ctx.fillStyle = fadeMask;
   ctx.fillRect(0, cy + BASE_R + 4, W, H - (cy + BASE_R + 4));
 
-  // 3. Expanding thrown-light shockwaves
   for (let i = shockwaves.length - 1; i >= 0; i--) {
     const sw = shockwaves[i];
     sw.r += (sw.maxR - sw.r) * 0.11 + 2.2;
@@ -784,7 +788,6 @@ function animate(now) {
     ctx.restore();
   }
 
-  // 4. Ember light sparks
   for (let i = sparks.length - 1; i >= 0; i--) {
     const p = sparks[i];
     p.x += p.vx; p.y += p.vy;
@@ -802,7 +805,6 @@ function animate(now) {
     ctx.restore();
   }
 
-  // 5. Main Crystal 3D Ember Sphere
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(sx, sy);
@@ -833,7 +835,7 @@ if not current_chat["messages"]:
         unsafe_allow_html=True,
     )
 
-    components.html(CRYSTAL_EMBER_ORB_HTML, height=310, scrolling=False)
+    components.html(CRYSTAL_EMBER_ORB_HTML, height=295, scrolling=False)
 
     c1, c2, c3, c4 = st.columns(4)
     with c1:
