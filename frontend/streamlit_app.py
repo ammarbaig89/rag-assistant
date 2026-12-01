@@ -8,10 +8,10 @@ import streamlit.components.v1 as components
 API = "http://127.0.0.1:8000"
 
 st.set_page_config(
-    page_title="Ember RAG · AI Document Chat",
+    page_title="Ember RAG · AI Document Assistant",
     page_icon="🟠",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 # ── Multi-Chat Session State ──────────────────────────────────────────────────
@@ -47,7 +47,6 @@ def check_backend_health() -> bool:
 
 is_empty_chat = len(active_chat()["messages"]) == 0
 
-# ── Warm Stone & Molten Ember · Flagship Chatbot Theme ────────────────────────
 empty_lock_css = (
     """
     html, body, .stApp, [data-testid="stAppViewContainer"] {
@@ -55,49 +54,65 @@ empty_lock_css = (
         height: 100vh !important;
     }
     .block-container {
-        padding-top: 0.5rem !important;
+        padding-top: 1.6rem !important;
         padding-bottom: 1rem !important;
     }
     """
     if is_empty_chat
     else """
     .block-container {
-        padding-top: 1.5rem !important;
+        padding-top: 1.8rem !important;
         padding-bottom: 6.5rem !important;
     }
     """
 )
 
+# ── Warm Alabaster Stone & Molten Ember · Editorial Glass UI ─────────────────
 st.markdown(
     f"""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
     :root {{
-        --bg-stone: #E4E5DD;
         --ink-primary: #1D1A18;
-        --ink-secondary: #6A645D;
+        --ink-muted: #B6AFA7;
+        --ink-secondary: #6E6760;
         --ember-core: #FF4A1C;
         --ember-warm: #FF784E;
-        --glass-surface: rgba(255, 255, 255, 0.68);
-        --glass-strong: rgba(255, 255, 255, 0.86);
         --soft-line: rgba(29, 26, 24, 0.08);
     }}
 
+    /* Airy Warm Stone canvas with delicate ember corner washes & soft studio micro-grid */
     .stApp, [data-testid="stAppViewContainer"] {{
         background:
-            radial-gradient(circle at 52% 28%, rgba(255, 112, 67, 0.14), transparent 44%),
-            radial-gradient(circle at 12% 85%, rgba(255, 255, 255, 0.55), transparent 44%),
-            linear-gradient(180deg, #E8E9E1 0%, #E1E2DA 55%, #DBDCD3 100%) !important;
+            radial-gradient(circle at 18% 18%, rgba(255, 134, 86, 0.14), transparent 44%),
+            radial-gradient(circle at 84% 22%, rgba(255, 178, 132, 0.14), transparent 46%),
+            radial-gradient(circle at 50% 88%, rgba(255, 112, 67, 0.11), transparent 48%),
+            linear-gradient(180deg, #F4F3EE 0%, #ECECE5 52%, #E5E6DE 100%) !important;
         color: var(--ink-primary);
         font-family: 'Plus Jakarta Sans', sans-serif;
     }}
 
-    /* Remove all default Streamlit chrome & bottom bar */
+    /* Subtle studio diamond grid behind the center stage */
+    .stApp::before {{
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+            linear-gradient(rgba(29, 26, 24, 0.028) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(29, 26, 24, 0.028) 1px, transparent 1px);
+        background-size: 38px 38px;
+        mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.85) 0%, transparent 62%);
+        -webkit-mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.85) 0%, transparent 62%);
+        z-index: 0;
+    }}
+
+    /* Remove default Streamlit chrome & dark bottom bar */
     #MainMenu, footer {{ visibility: hidden; display: none; }}
     header[data-testid="stHeader"] {{
         background: transparent !important;
-        height: 2.2rem !important;
+        height: 2.4rem !important;
     }}
     [data-testid="stBottom"],
     [data-testid="stBottom"] > div,
@@ -106,20 +121,27 @@ st.markdown(
         background-color: transparent !important;
         border: none !important;
         box-shadow: none !important;
-        padding-top: 0.25rem !important;
-        padding-bottom: 1.1rem !important;
+        padding-top: 0.1rem !important;
+        padding-bottom: 1.4rem !important;
     }}
 
     .block-container {{
-        max-width: 820px;
+        max-width: 780px;
         margin: 0 auto;
+        position: relative;
+        z-index: 1;
     }}
 
     {empty_lock_css}
 
-    /* ── Clean ChatGPT/Claude-Style Frosted Sidebar ──────────────────────── */
+    iframe {{
+        background: transparent !important;
+        border: none !important;
+    }}
+
+    /* ── Clean Frosted Sidebar ───────────────────────────────────────────── */
     section[data-testid="stSidebar"] {{
-        background: rgba(244, 244, 239, 0.82) !important;
+        background: rgba(250, 249, 246, 0.88) !important;
         backdrop-filter: blur(24px) !important;
         -webkit-backdrop-filter: blur(24px) !important;
         border-right: 1px solid var(--soft-line) !important;
@@ -131,46 +153,29 @@ st.markdown(
         border-color: var(--soft-line) !important;
         margin: 0.9rem 0 !important;
     }}
-
     .sidebar-brand {{
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
+        display: flex; align-items: center; gap: 0.6rem;
         margin-bottom: 0.85rem;
-        padding: 0 0.15rem;
     }}
     .brand-orb {{
-        width: 24px; height: 24px; border-radius: 50%;
-        background: radial-gradient(circle at 35% 28%, #FFB199 0%, #FF5722 58%, #2C2224 100%);
-        box-shadow: 0 4px 12px rgba(255, 74, 28, 0.35);
+        width: 22px; height: 22px; border-radius: 50%;
+        background: radial-gradient(circle at 35% 28%, #FFB89E 0%, #FF5722 58%, #2C2224 100%);
+        box-shadow: 0 4px 10px rgba(255, 74, 28, 0.32);
     }}
     .brand-name {{
-        font-weight: 700;
-        font-size: 1.05rem;
-        letter-spacing: -0.02em;
-        color: var(--ink-primary);
+        font-weight: 700; font-size: 1rem; letter-spacing: -0.02em; color: var(--ink-primary);
     }}
     .sidebar-section-label {{
-        font-size: 0.7rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        color: var(--ink-secondary);
-        margin: 0.2rem 0 0.5rem 0.15rem;
+        font-size: 0.69rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.09em; color: var(--ink-secondary);
+        margin: 0.15rem 0 0.45rem 0.1rem;
     }}
 
-    /* Sidebar Upload Dropzone (light frosted glass) */
     [data-testid="stFileUploaderDropzone"] {{
-        background: rgba(255, 255, 255, 0.78) !important;
-        border: 1.5px dashed rgba(255, 74, 28, 0.38) !important;
-        border-radius: 16px !important;
-        padding: 0.85rem 0.75rem !important;
-        transition: all 0.2s ease;
-    }}
-    [data-testid="stFileUploaderDropzone"]:hover {{
         background: #FFFFFF !important;
-        border-color: var(--ember-core) !important;
-        box-shadow: 0 8px 20px rgba(255, 74, 28, 0.1) !important;
+        border: 1.5px dashed rgba(255, 74, 28, 0.36) !important;
+        border-radius: 16px !important;
+        padding: 0.8rem 0.7rem !important;
     }}
     [data-testid="stFileUploaderDropzone"] div,
     [data-testid="stFileUploaderDropzone"] span,
@@ -178,250 +183,182 @@ st.markdown(
         color: var(--ink-secondary) !important;
     }}
     [data-testid="stFileUploaderDropzone"] button {{
-        background: #FFFFFF !important;
+        background: #FAF9F6 !important;
         color: var(--ink-primary) !important;
         border: 1px solid rgba(29, 26, 24, 0.14) !important;
         border-radius: 10px !important;
         font-weight: 600 !important;
     }}
 
-    /* Compact Sidebar Status Footer */
     .sidebar-status {{
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.55rem 0.75rem;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.65);
-        border: 1px solid rgba(255, 255, 255, 0.95);
-        font-size: 0.76rem;
-        color: var(--ink-secondary);
-        margin-top: 0.4rem;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0.52rem 0.72rem; border-radius: 12px;
+        background: #FFFFFF; border: 1px solid var(--soft-line);
+        font-size: 0.75rem; color: var(--ink-secondary);
     }}
     .status-left {{
-        display: inline-flex;
-        align-items: center;
-        gap: 0.42rem;
-        font-weight: 600;
-        color: var(--ink-primary);
+        display: inline-flex; align-items: center; gap: 0.4rem;
+        font-weight: 600; color: var(--ink-primary);
     }}
-    .dot-live {{
-        width: 8px; height: 8px; border-radius: 50%;
-        background: #10B981;
-        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    .dot-live {{ width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 3px rgba(16,185,129,0.18); }}
+    .dot-off  {{ width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; }}
+
+    .doc-pill {{
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 0.46rem 0.7rem; margin-bottom: 0.38rem;
+        border-radius: 11px; background: #FFFFFF; border: 1px solid var(--soft-line);
+        font-size: 0.79rem; color: var(--ink-primary);
     }}
-    .dot-off {{
-        width: 8px; height: 8px; border-radius: 50%;
-        background: #F59E0B;
+    .doc-chunks {{
+        font-family: 'JetBrains Mono', monospace; font-size: 0.69rem;
+        padding: 0.12rem 0.44rem; border-radius: 999px;
+        background: rgba(255, 74, 28, 0.11); color: #C2330C;
     }}
 
-    /* ── Centerpiece Interactive 3D Orb Stage (Zero-Scroll Hero) ─────────── */
-    iframe {{
-        background: transparent !important;
-        border: none !important;
-    }}
-    .hero-copy {{
+    /* ── Editorial Two-Tone Headline ABOVE the Sphere ────────────────────── */
+    .hero-headline {{
         text-align: center;
-        margin-top: -0.35rem;
-        margin-bottom: 1.25rem;
-        animation: stageEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }}
-    .orb-title {{
-        font-size: 1.52rem;
+        margin-top: 0.6rem;
+        margin-bottom: -0.25rem;
+        line-height: 1.18;
+        letter-spacing: -0.03em;
+        font-size: 2.15rem;
         font-weight: 700;
-        letter-spacing: -0.025em;
+        animation: fadeUp 0.55s ease-out both;
+    }}
+    .hl-muted {{
+        color: var(--ink-muted);
+        font-weight: 600;
+    }}
+    .hl-strong {{
         color: var(--ink-primary);
-    }}
-    .orb-sub {{
-        margin: 0.3rem auto 0 auto;
-        font-size: 0.91rem;
-        color: var(--ink-secondary);
-        max-width: 450px;
+        font-weight: 700;
     }}
 
-    @keyframes stageEnter {{
-        from {{ opacity: 0; transform: translateY(14px) scale(0.97); }}
-        to   {{ opacity: 1; transform: translateY(0) scale(1); }}
+    @keyframes fadeUp {{
+        from {{ opacity: 0; transform: translateY(10px); }}
+        to   {{ opacity: 1; transform: translateY(0); }}
     }}
 
-    /* ── 3D Tactile Glass Buttons ────────────────────────────────────────── */
+    /* ── Sleek Pill Suggestion Chips (Just Above Composer) ───────────────── */
     .stButton > button {{
-        border-radius: 14px !important;
-        padding: 0.62rem 1rem !important;
+        border-radius: 999px !important;
+        padding: 0.48rem 0.9rem !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
-        font-weight: 600 !important;
-        font-size: 0.85rem !important;
+        font-weight: 500 !important;
+        font-size: 0.8rem !important;
         color: var(--ink-primary) !important;
-        background: var(--glass-strong) !important;
+        background: rgba(255, 255, 255, 0.82) !important;
         backdrop-filter: blur(14px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.95) !important;
+        border: 1px solid rgba(255, 255, 255, 0.98) !important;
         box-shadow:
-            0 3px 0 rgba(196, 194, 185, 0.68),
-            0 8px 18px rgba(29, 26, 24, 0.06),
+            0 3px 10px rgba(29, 26, 24, 0.05),
             inset 0 1px 0 #FFFFFF !important;
-        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+        white-space: nowrap !important;
     }}
     .stButton > button:hover:not(:disabled) {{
         transform: translateY(-2px) !important;
         background: #FFFFFF !important;
         border-color: rgba(255, 74, 28, 0.4) !important;
-        box-shadow:
-            0 5px 0 rgba(255, 74, 28, 0.2),
-            0 14px 24px rgba(255, 74, 28, 0.11) !important;
+        box-shadow: 0 8px 18px rgba(255, 74, 28, 0.12) !important;
     }}
     .stButton > button:active:not(:disabled) {{
-        transform: translateY(2px) !important;
-        box-shadow: 0 1px 0 rgba(196, 194, 185, 0.8) !important;
+        transform: translateY(1px) !important;
     }}
 
-    /* Primary Molten Ember 3D Button */
+    /* Primary Ember Pill Button (Sidebar) */
     button[kind="primary"] {{
         background: linear-gradient(135deg, #FF5526 0%, #FF784E 100%) !important;
         border: 1px solid rgba(255, 255, 255, 0.35) !important;
-        box-shadow:
-            0 4px 0 #C4320A,
-            0 12px 22px rgba(255, 74, 28, 0.28),
-            inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+        box-shadow: 0 6px 18px rgba(255, 74, 28, 0.28) !important;
     }}
-    button[kind="primary"], button[kind="primary"] * {{
-        color: #FFFFFF !important;
-    }}
+    button[kind="primary"], button[kind="primary"] * {{ color: #FFFFFF !important; }}
     button[kind="primary"]:hover:not(:disabled) {{
         background: linear-gradient(135deg, #FF4716 0%, #FF6B3D 100%) !important;
-        box-shadow:
-            0 6px 0 #C4320A,
-            0 16px 28px rgba(255, 74, 28, 0.36) !important;
-    }}
-    button[kind="primary"]:disabled {{
-        opacity: 0.48 !important;
-        box-shadow: 0 2px 0 #C4320A !important;
+        box-shadow: 0 10px 24px rgba(255, 74, 28, 0.36) !important;
     }}
 
-    /* ── Real Chatbot Message Bubbles (User Right / Assistant Left) ──────── */
-    .msg-row-user {{
-        display: flex;
-        justify-content: flex-end;
-        margin: 0.85rem 0;
-        animation: stageEnter 0.28s ease-out both;
-    }}
-    .bubble-user {{
-        max-width: 76%;
-        padding: 0.85rem 1.15rem;
-        border-radius: 20px 20px 6px 20px;
-        background: linear-gradient(135deg, #272220 0%, #1B1816 100%);
-        color: #FAF9F6;
-        font-size: 0.94rem;
-        line-height: 1.55;
-        box-shadow: 0 10px 24px rgba(29, 26, 24, 0.16);
-    }}
-    .msg-time {{
-        font-size: 0.7rem;
-        opacity: 0.58;
-        margin-top: 0.35rem;
-        text-align: right;
-    }}
-
-    .msg-row-bot {{
-        display: flex;
-        align-items: flex-start;
-        gap: 0.75rem;
-        margin: 0.95rem 0 0.35rem 0;
-        animation: stageEnter 0.32s ease-out both;
-    }}
-    .bot-avatar {{
-        flex-shrink: 0;
-        width: 34px; height: 34px;
-        border-radius: 50%;
-        margin-top: 2px;
-        background: radial-gradient(circle at 36% 28%, #FFB199 0%, #FF4D1A 52%, #241C1E 100%);
-        box-shadow: 0 6px 14px rgba(255, 74, 28, 0.28), inset 0 1px 4px rgba(255, 255, 255, 0.65);
-    }}
-    .bubble-bot {{
-        flex: 1;
-        padding: 1rem 1.25rem;
-        border-radius: 6px 20px 20px 20px;
-        background: var(--glass-strong);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid rgba(255, 255, 255, 0.95);
-        color: var(--ink-primary);
-        font-size: 0.94rem;
-        line-height: 1.62;
-        box-shadow: 0 12px 28px rgba(29, 26, 24, 0.06), inset 0 1px 0 #FFFFFF;
-    }}
-
-    /* Source Evidence Cards */
-    .source-card {{
-        padding: 0.75rem 0.95rem;
-        border-radius: 14px;
-        margin-bottom: 0.5rem;
-        background: rgba(255, 255, 255, 0.85);
-        border: 1px solid rgba(255, 74, 28, 0.2);
-    }}
-    .source-meta {{
-        display: flex; gap: 0.45rem; align-items: center;
-        margin-bottom: 0.35rem;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.73rem;
-    }}
-    .badge-file {{
-        padding: 0.14rem 0.52rem; border-radius: 999px;
-        background: rgba(255, 74, 28, 0.12); color: #C2330C; font-weight: 500;
-    }}
-    .badge-page {{
-        padding: 0.14rem 0.52rem; border-radius: 999px;
-        background: rgba(29, 26, 24, 0.07); color: var(--ink-primary);
-    }}
-    .source-preview {{
-        color: var(--ink-secondary);
-        font-size: 0.82rem;
-        line-height: 1.48;
-    }}
-
-    /* Indexed PDF Pill */
-    .doc-pill {{
-        display: flex; justify-content: space-between; align-items: center;
-        padding: 0.48rem 0.72rem;
-        margin-bottom: 0.4rem;
-        border-radius: 11px;
-        background: rgba(255, 255, 255, 0.8);
-        border: 1px solid #FFFFFF;
-        font-size: 0.8rem;
-        color: var(--ink-primary);
-    }}
-    .doc-chunks {{
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.7rem;
-        padding: 0.12rem 0.45rem;
-        border-radius: 999px;
-        background: rgba(255, 74, 28, 0.12);
-        color: #C2330C;
-    }}
-
-    /* Floating Frosted Chat Input Pill */
+    /* ── Glowing White Frosted Composer (Matches Reference Input) ────────── */
     [data-testid="stChatInput"] {{
-        max-width: 780px;
+        max-width: 720px;
         margin: 0 auto !important;
-        background: rgba(255, 255, 255, 0.88) !important;
+        padding: 0.35rem 0.45rem !important;
+        background: rgba(255, 255, 255, 0.94) !important;
         backdrop-filter: blur(22px) !important;
-        border: 1px solid #FFFFFF !important;
-        border-radius: 22px !important;
-        box-shadow: 0 12px 30px rgba(29, 26, 24, 0.10), inset 0 1px 0 #FFFFFF !important;
+        border-radius: 24px !important;
+        border: 1.5px solid rgba(255, 138, 92, 0.32) !important;
+        box-shadow:
+            0 16px 40px rgba(29, 26, 24, 0.08),
+            0 0 0 4px rgba(255, 120, 78, 0.09),
+            inset 0 1px 0 #FFFFFF !important;
     }}
     [data-testid="stChatInput"] > div {{ background: transparent !important; }}
-    [data-testid="stChatInput"] textarea {{ color: var(--ink-primary) !important; background: transparent !important; }}
-    [data-testid="stChatInput"] textarea::placeholder {{ color: var(--ink-secondary) !important; }}
+    [data-testid="stChatInput"] textarea {{
+        color: var(--ink-primary) !important;
+        background: transparent !important;
+        font-size: 0.93rem !important;
+    }}
+    [data-testid="stChatInput"] textarea::placeholder {{
+        color: #A19A92 !important;
+    }}
     [data-testid="stChatInputSubmitButton"] {{
-        background: linear-gradient(135deg, #FF5526, #FF784E) !important;
+        background: linear-gradient(135deg, #FF5526, #FF7D54) !important;
         color: #FFFFFF !important;
-        border-radius: 14px !important;
+        border-radius: 999px !important;
+        box-shadow: 0 4px 12px rgba(255, 74, 28, 0.3) !important;
     }}
 
+    /* ── Real Chatbot Message Bubbles ────────────────────────────────────── */
+    .msg-row-user {{
+        display: flex; justify-content: flex-end; margin: 0.85rem 0;
+        animation: fadeUp 0.25s ease-out both;
+    }}
+    .bubble-user {{
+        max-width: 76%; padding: 0.85rem 1.15rem;
+        border-radius: 20px 20px 6px 20px;
+        background: linear-gradient(135deg, #272220 0%, #1B1816 100%);
+        color: #FAF9F6; font-size: 0.93rem; line-height: 1.55;
+        box-shadow: 0 10px 24px rgba(29, 26, 24, 0.14);
+    }}
+    .msg-time {{ font-size: 0.69rem; opacity: 0.56; margin-top: 0.35rem; text-align: right; }}
+
+    .msg-row-bot {{
+        display: flex; align-items: flex-start; gap: 0.75rem;
+        margin: 0.95rem 0 0.35rem 0;
+        animation: fadeUp 0.3s ease-out both;
+    }}
+    .bot-avatar {{
+        flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; margin-top: 2px;
+        background: radial-gradient(circle at 36% 28%, #FFD2C2 0%, #FF5526 52%, #241C1E 100%);
+        box-shadow: 0 6px 14px rgba(255, 74, 28, 0.26), inset 0 1px 4px rgba(255, 255, 255, 0.75);
+    }}
+    .bubble-bot {{
+        flex: 1; padding: 1rem 1.25rem;
+        border-radius: 6px 20px 20px 20px;
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(18px);
+        border: 1px solid #FFFFFF;
+        color: var(--ink-primary); font-size: 0.93rem; line-height: 1.62;
+        box-shadow: 0 12px 28px rgba(29, 26, 24, 0.06);
+    }}
+
+    .source-card {{
+        padding: 0.75rem 0.95rem; border-radius: 14px; margin-bottom: 0.5rem;
+        background: #FFFFFF; border: 1px solid rgba(255, 74, 28, 0.18);
+    }}
+    .source-meta {{
+        display: flex; gap: 0.45rem; align-items: center; margin-bottom: 0.35rem;
+        font-family: 'JetBrains Mono', monospace; font-size: 0.73rem;
+    }}
+    .badge-file {{ padding: 0.14rem 0.52rem; border-radius: 999px; background: rgba(255, 74, 28, 0.11); color: #C2330C; font-weight: 500; }}
+    .badge-page {{ padding: 0.14rem 0.52rem; border-radius: 999px; background: rgba(29, 26, 24, 0.07); color: var(--ink-primary); }}
+    .source-preview {{ color: var(--ink-secondary); font-size: 0.82rem; line-height: 1.48; }}
+
     details[data-testid="stExpander"] {{
-        margin-left: 2.85rem;
-        margin-bottom: 0.75rem;
-        background: rgba(255, 255, 255, 0.62) !important;
-        border: 1px solid rgba(29, 26, 24, 0.08) !important;
+        margin-left: 2.85rem; margin-bottom: 0.75rem;
+        background: rgba(255, 255, 255, 0.68) !important;
+        border: 1px solid var(--soft-line) !important;
         border-radius: 14px !important;
     }}
     </style>
@@ -452,7 +389,7 @@ def render_sources(sources: list[dict]) -> None:
         )
 
 
-# ── Sidebar: Chat History + Knowledge Base + Quiet Status ─────────────────────
+# ── Sidebar: Chats + Knowledge Base + Quiet API Status ───────────────────────
 with st.sidebar:
     st.markdown(
         """
@@ -473,8 +410,7 @@ with st.sidebar:
     for cid, cdata in reversed(list(st.session_state.chats.items())):
         is_current = cid == st.session_state.active_chat_id
         prefix = "🟠 " if is_current else "💬 "
-        label = prefix + cdata["title"]
-        if st.button(label, key=f"chat_{cid}", use_container_width=True):
+        if st.button(prefix + cdata["title"], key=f"chat_{cid}", use_container_width=True):
             st.session_state.active_chat_id = cid
             st.rerun()
 
@@ -530,8 +466,8 @@ with st.sidebar:
     )
 
 
-# ── Main Stage: Interactive 3D Squeezable Light-Throwing Orb OR Chat Thread ──
-INTERACTIVE_ORB_HTML = """
+# ── Interactive Crystal-Glass 3D Ember Sphere + Mirror Floor Reflection ───────
+CRYSTAL_EMBER_ORB_HTML = """
 <!DOCTYPE html>
 <html>
 <head>
@@ -539,14 +475,13 @@ INTERACTIVE_ORB_HTML = """
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   html, body {
     margin: 0; padding: 0;
-    width: 100%; height: 270px;
+    width: 100%; height: 310px;
     background: transparent;
     overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
   }
   canvas {
     width: 100%;
-    height: 270px;
+    height: 310px;
     display: block;
     cursor: grab;
     touch-action: none;
@@ -575,84 +510,71 @@ function resize() {
 }
 resize();
 window.addEventListener('resize', resize);
-if (typeof ResizeObserver !== 'undefined') {
-  new ResizeObserver(resize).observe(canvas);
-}
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
 
-// Spring physics state for hold / squeeze / drag / release bounce
-let isHolding = false;
-let holdTime = 0;
+let isHolding = false, holdTime = 0;
 let pointerX = 0, pointerY = 0;
 let hoverX = 0, hoverY = 0, isHover = false;
 
-let sx = 1, sy = 1, vx = 0, vy = 0;         // squash & stretch springs
-let ox = 0, oy = 0, vox = 0, voy = 0;      // elastic drag offset
-let glowEnergy = 0;                         // 0..1 extra radiance
-let shockwaves = [];
-let sparks = [];
+let sx = 1, sy = 1, vx = 0, vy = 0;
+let ox = 0, oy = 0, vox = 0, voy = 0;
+let glowEnergy = 0;
+let shockwaves = [], sparks = [];
 
-const BASE_R = 82;
+const BASE_R = 86;
 
 function getCenter() {
-  return { cx: W / 2, cy: H / 2 - 4 };
+  return { cx: W / 2, cy: 122 };
 }
 
 function throwLight(intensity = 1) {
   const { cx, cy } = getCenter();
-  const x = cx + ox;
-  const y = cy + oy;
+  const x = cx + ox, y = cy + oy;
   glowEnergy = Math.min(1.4, glowEnergy + 0.9 * intensity);
 
-  // Expanding translucent light shockwaves
-  shockwaves.push({ x, y, r: BASE_R * 0.85, maxR: BASE_R * (2.6 + 0.8 * intensity), alpha: 0.78 * intensity, width: 10 });
-  shockwaves.push({ x, y, r: BASE_R * 0.7, maxR: BASE_R * (2.1 + 0.5 * intensity), alpha: 0.55 * intensity, width: 4 });
+  shockwaves.push({ x, y, r: BASE_R * 0.9, maxR: BASE_R * (2.5 + 0.7 * intensity), alpha: 0.72 * intensity, width: 9 });
+  shockwaves.push({ x, y, r: BASE_R * 0.75, maxR: BASE_R * (2.0 + 0.5 * intensity), alpha: 0.48 * intensity, width: 3.5 });
 
-  // Radiant ember light sparks thrown outward
   const count = Math.floor(24 * intensity);
   for (let i = 0; i < count; i++) {
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-    const speed = (2.6 + Math.random() * 4.4) * intensity;
+    const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+    const sp = (2.5 + Math.random() * 4.2) * intensity;
     sparks.push({
-      x: x + Math.cos(angle) * (BASE_R * 0.82),
-      y: y + Math.sin(angle) * (BASE_R * 0.82),
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      r: 2.2 + Math.random() * 4.2,
+      x: x + Math.cos(a) * (BASE_R * 0.85),
+      y: y + Math.sin(a) * (BASE_R * 0.85),
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      r: 2.0 + Math.random() * 3.8,
       alpha: 0.95,
       hue: 10 + Math.random() * 28,
-      decay: 0.018 + Math.random() * 0.016
+      decay: 0.019 + Math.random() * 0.015
     });
   }
 }
 
-function getLocalCoords(e) {
-  const rect = canvas.getBoundingClientRect();
-  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+function getLocal(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  const { x, y } = getLocalCoords(e);
+  const { x, y } = getLocal(e);
   const { cx, cy } = getCenter();
-  const dist = Math.hypot(x - (cx + ox), y - (cy + oy));
-  if (dist <= BASE_R * 1.25) {
+  if (Math.hypot(x - (cx + ox), y - (cy + oy)) <= BASE_R * 1.2) {
     canvas.setPointerCapture(e.pointerId);
     isHolding = true;
     holdTime = 0;
-    pointerX = x;
-    pointerY = y;
+    pointerX = x; pointerY = y;
     throwLight(0.85);
   }
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  const { x, y } = getLocalCoords(e);
+  const { x, y } = getLocal(e);
   const { cx, cy } = getCenter();
   hoverX = x; hoverY = y;
-  isHover = Math.hypot(x - cx, y - cy) <= BASE_R * 1.35;
-  if (isHolding) {
-    pointerX = x;
-    pointerY = y;
-  }
+  isHover = Math.hypot(x - cx, y - cy) <= BASE_R * 1.3;
+  if (isHolding) { pointerX = x; pointerY = y; }
 });
 
 canvas.addEventListener('pointerleave', () => { isHover = false; });
@@ -661,19 +583,107 @@ function releaseOrb() {
   if (!isHolding) return;
   const power = Math.min(1.5, 0.85 + holdTime * 0.9);
   isHolding = false;
-  // Elastic snap-out impulse
-  vx += 0.18 * power;
-  vy -= 0.16 * power;
+  vx += 0.16 * power;
+  vy -= 0.15 * power;
   throwLight(power);
 }
-
 canvas.addEventListener('pointerup', releaseOrb);
 canvas.addEventListener('pointercancel', releaseOrb);
 
-function drawBlobPath(radius, t, squeezeAmt, tiltAngle) {
+function drawCrystalSphere(t, alphaMult = 1) {
+  ctx.save();
+  ctx.globalAlpha = alphaMult;
+
+  // Outer crystal-ember glass shell
   ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.arc(0, 0, BASE_R, 0, Math.PI * 2);
+  const shellGrad = ctx.createRadialGradient(-BASE_R * 0.34, -BASE_R * 0.38, 6, 0, 0, BASE_R * 1.05);
+  shellGrad.addColorStop(0, '#FFE4D6');
+  shellGrad.addColorStop(0.32, '#FF8B63');
+  shellGrad.addColorStop(0.75, '#FF4A1C');
+  shellGrad.addColorStop(1, '#BD2500');
+  ctx.fillStyle = shellGrad;
+  ctx.fill();
+
+  // Clip crisp inner glass sphere
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, BASE_R - 6, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Deep luminous volcanic-espresso glass body
+  const bodyGrad = ctx.createRadialGradient(0, 26, 8, 0, 8, BASE_R);
+  bodyGrad.addColorStop(0, '#574548');
+  bodyGrad.addColorStop(0.55, '#2E2326');
+  bodyGrad.addColorStop(1, '#181214');
+  ctx.fillStyle = bodyGrad;
+  ctx.fillRect(-BASE_R, -BASE_R, BASE_R * 2, BASE_R * 2);
+
+  // Flowing molten ember aurora upper wave
+  const waveY = -2 + Math.sin(t * 1.65) * 6.5 - glowEnergy * 5;
+  ctx.beginPath();
+  ctx.moveTo(-BASE_R * 1.2, -BASE_R * 1.2);
+  ctx.lineTo(BASE_R * 1.2, -BASE_R * 1.2);
+  for (let px = BASE_R * 1.2; px >= -BASE_R * 1.2; px -= 6) {
+    const py = waveY
+      + Math.sin(px * 0.042 + t * 2.1) * (8 + glowEnergy * 4)
+      + Math.cos(px * 0.075 - t * 1.5) * 4;
+    ctx.lineTo(px, py);
+  }
   ctx.closePath();
+  const emberGrad = ctx.createRadialGradient(
+    Math.sin(t * 1.1) * 16, waveY - 14, 6,
+    0, -BASE_R * 0.35, BASE_R * 1.15
+  );
+  emberGrad.addColorStop(0, glowEnergy > 0.35 ? '#FFF0C2' : '#FFBA7A');
+  emberGrad.addColorStop(0.36, '#FF5C1E');
+  emberGrad.addColorStop(0.78, '#E02800');
+  emberGrad.addColorStop(1, '#941400');
+  ctx.fillStyle = emberGrad;
+  ctx.fill();
+
+  // Bottom warm caustic light refraction (like a real crystal glass marble!)
+  const caustic = ctx.createRadialGradient(10, BASE_R * 0.62, 4, 0, BASE_R * 0.68, BASE_R * 0.72);
+  caustic.addColorStop(0, `rgba(255, 198, 156, ${0.46 + glowEnergy * 0.28})`);
+  caustic.addColorStop(0.5, `rgba(255, 96, 44, ${0.22 + glowEnergy * 0.2})`);
+  caustic.addColorStop(1, 'rgba(255, 96, 44, 0)');
+  ctx.fillStyle = caustic;
+  ctx.beginPath();
+  ctx.arc(0, BASE_R * 0.62, BASE_R * 0.72, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sharp curved crystal specular highlight (top-left glass arc)
+  ctx.save();
+  ctx.rotate(-0.62);
+  ctx.beginPath();
+  ctx.ellipse(-6, -BASE_R * 0.56, BASE_R * 0.44, BASE_R * 0.18, 0, 0, Math.PI * 2);
+  const spec1 = ctx.createLinearGradient(0, -BASE_R * 0.74, 0, -BASE_R * 0.36);
+  spec1.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+  spec1.addColorStop(0.55, 'rgba(255, 255, 255, 0.26)');
+  spec1.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = spec1;
+  ctx.fill();
+  ctx.restore();
+
+  // Secondary right-side crystal rim gleam
+  ctx.save();
+  ctx.rotate(0.72);
+  ctx.beginPath();
+  ctx.ellipse(BASE_R * 0.62, 6, BASE_R * 0.08, BASE_R * 0.34, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore(); // end inner clip
+
+  // Crisp glass rim stroke
+  ctx.beginPath();
+  ctx.arc(0, 0, BASE_R - 1, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.62 + glowEnergy * 0.3})`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 let last = performance.now();
@@ -683,96 +693,83 @@ function animate(now) {
   const dt = Math.min(0.035, (now - last) / 1000);
   last = now;
   const t = now * 0.001;
-
   const { cx, cy } = getCenter();
 
-  // Target squash/stretch & drag offset
   let targetSX = 1, targetSY = 1, targetOX = 0, targetOY = 0;
   if (isHolding) {
     holdTime += dt;
-    const squeeze = Math.min(0.24, 0.10 + holdTime * 0.22);
-    // Squeeze inward vertically and bulge horizontally + subtle tremor at max squeeze
-    const tremor = holdTime > 0.35 ? Math.sin(t * 42) * 0.015 : 0;
-    targetSX = 1 + squeeze + tremor;
-    targetSY = 1 - squeeze * 0.92 - tremor;
-
-    // Elastic pull toward cursor (clamped smoothly)
-    const dx = pointerX - cx;
-    const dy = pointerY - cy;
-    targetOX = Math.max(-34, Math.min(34, dx * 0.38));
-    targetOY = Math.max(-24, Math.min(24, dy * 0.38));
-
+    const sq = Math.min(0.22, 0.09 + holdTime * 0.2);
+    const tremor = holdTime > 0.35 ? Math.sin(t * 40) * 0.012 : 0;
+    targetSX = 1 + sq + tremor;
+    targetSY = 1 - sq * 0.92 - tremor;
+    targetOX = Math.max(-32, Math.min(32, (pointerX - cx) * 0.36));
+    targetOY = Math.max(-22, Math.min(22, (pointerY - cy) * 0.36));
     glowEnergy = Math.min(1.25, glowEnergy + dt * 1.2);
-    // Emit gentle rising sparks while squeezed
-    if (Math.random() < 0.35) {
-      const ang = Math.random() * Math.PI * 2;
+    if (Math.random() < 0.32) {
+      const a = Math.random() * Math.PI * 2;
       sparks.push({
-        x: cx + ox + Math.cos(ang) * BASE_R * 0.9,
-        y: cy + oy + Math.sin(ang) * BASE_R * 0.9,
-        vx: Math.cos(ang) * (1.2 + Math.random() * 1.8),
-        vy: Math.sin(ang) * (1.2 + Math.random() * 1.8) - 0.6,
-        r: 1.8 + Math.random() * 2.6,
-        alpha: 0.85,
-        hue: 15 + Math.random() * 24,
-        decay: 0.028
+        x: cx + ox + Math.cos(a) * BASE_R * 0.9,
+        y: cy + oy + Math.sin(a) * BASE_R * 0.9,
+        vx: Math.cos(a) * (1.2 + Math.random() * 1.8),
+        vy: Math.sin(a) * (1.2 + Math.random() * 1.8) - 0.5,
+        r: 1.8 + Math.random() * 2.5,
+        alpha: 0.85, hue: 14 + Math.random() * 24, decay: 0.028
       });
     }
   } else {
     if (isHover) {
-      targetSX = 1.035;
-      targetSY = 1.035;
-      targetOX = (hoverX - cx) * 0.06;
-      targetOY = (hoverY - cy) * 0.06;
+      targetSX = 1.03; targetSY = 1.03;
+      targetOX = (hoverX - cx) * 0.05;
+      targetOY = (hoverY - cy) * 0.05;
     }
-    glowEnergy = Math.max(0, glowEnergy - dt * 1.45);
+    glowEnergy = Math.max(0, glowEnergy - dt * 1.4);
   }
 
-  // Damped spring integration
-  const k = 150, damp = 12;
-  vx += ((targetSX - sx) * k - vx * damp) * dt;
-  vy += ((targetSY - sy) * k - vy * damp) * dt;
-  sx += vx * dt;
-  sy += vy * dt;
+  vx += ((targetSX - sx) * 150 - vx * 12) * dt;
+  vy += ((targetSY - sy) * 150 - vy * 12) * dt;
+  sx += vx * dt; sy += vy * dt;
 
   vox += ((targetOX - ox) * 110 - vox * 11) * dt;
   voy += ((targetOY - oy) * 110 - voy * 11) * dt;
-  ox += vox * dt;
-  oy += voy * dt;
+  ox += vox * dt; oy += voy * dt;
 
   ctx.clearRect(0, 0, W, H);
 
-  const floatY = Math.sin(t * 1.55) * 6.5;
+  const floatY = Math.sin(t * 1.5) * 5;
   const x = cx + ox;
   const y = cy + oy + floatY;
-  const squeezeAmt = isHolding ? Math.min(1, 0.4 + holdTime) : glowEnergy * 0.4;
 
-  // 1. Ambient floor shadow beneath the levitating orb
+  // 1. Soft radiant glow behind sphere
   ctx.save();
-  const shScale = (1 - floatY * 0.015) * sx;
-  const floorGrad = ctx.createRadialGradient(x, cy + BASE_R + 28, 4, x, cy + BASE_R + 28, 72 * shScale);
-  floorGrad.addColorStop(0, `rgba(29, 26, 24, ${0.18 + glowEnergy * 0.04})`);
-  floorGrad.addColorStop(0.55, `rgba(255, 74, 28, ${0.09 + glowEnergy * 0.14})`);
-  floorGrad.addColorStop(1, 'rgba(255, 74, 28, 0)');
-  ctx.fillStyle = floorGrad;
-  ctx.beginPath();
-  ctx.ellipse(x, cy + BASE_R + 28, 70 * shScale, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // 2. Radiant thrown-light halo behind the orb
-  ctx.save();
-  const auraR = BASE_R * (1.45 + glowEnergy * 0.72 + Math.sin(t * 2.1) * 0.06);
+  const auraR = BASE_R * (1.42 + glowEnergy * 0.65);
   const aura = ctx.createRadialGradient(x, y, BASE_R * 0.4, x, y, auraR);
-  aura.addColorStop(0, `rgba(255, 118, 64, ${0.42 + glowEnergy * 0.36})`);
-  aura.addColorStop(0.5, `rgba(255, 68, 22, ${0.16 + glowEnergy * 0.24})`);
-  aura.addColorStop(1, 'rgba(255, 68, 22, 0)');
+  aura.addColorStop(0, `rgba(255, 118, 64, ${0.32 + glowEnergy * 0.35})`);
+  aura.addColorStop(0.55, `rgba(255, 74, 28, ${0.11 + glowEnergy * 0.2})`);
+  aura.addColorStop(1, 'rgba(255, 74, 28, 0)');
   ctx.fillStyle = aura;
   ctx.beginPath();
   ctx.arc(x, y, auraR, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // 3. Expanding light shockwaves
+  // 2. Mirror reflection directly underneath the sphere (matching reference!)
+  ctx.save();
+  const reflectY = cy + BASE_R * 2 + 8 - floatY * 0.45;
+  ctx.translate(x, reflectY);
+  ctx.scale(sx, -sy);
+  drawCrystalSphere(t, 0.24);
+  ctx.restore();
+
+  // Soft fade mask over reflection so it melts cleanly into the alabaster floor
+  const fadeMask = ctx.createLinearGradient(0, cy + BASE_R + 4, 0, H);
+  fadeMask.addColorStop(0, 'rgba(236, 236, 229, 0.12)');
+  fadeMask.addColorStop(0.45, 'rgba(233, 233, 226, 0.72)');
+  fadeMask.addColorStop(0.85, 'rgba(230, 231, 223, 0.98)');
+  fadeMask.addColorStop(1, 'rgba(229, 230, 222, 1)');
+  ctx.fillStyle = fadeMask;
+  ctx.fillRect(0, cy + BASE_R + 4, W, H - (cy + BASE_R + 4));
+
+  // 3. Expanding thrown-light shockwaves
   for (let i = shockwaves.length - 1; i >= 0; i--) {
     const sw = shockwaves[i];
     sw.r += (sw.maxR - sw.r) * 0.11 + 2.2;
@@ -787,13 +784,11 @@ function animate(now) {
     ctx.restore();
   }
 
-  // 4. Glowing ember sparks
+  // 4. Ember light sparks
   for (let i = sparks.length - 1; i >= 0; i--) {
     const p = sparks[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vx *= 0.96;
-    p.vy *= 0.96;
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.96; p.vy *= 0.96;
     p.alpha -= p.decay;
     if (p.alpha <= 0) { sparks.splice(i, 1); continue; }
     ctx.save();
@@ -807,96 +802,13 @@ function animate(now) {
     ctx.restore();
   }
 
-  // 5. Main 3D Morphing Frosted-Glass Ember Orb
+  // 5. Main Crystal 3D Ember Sphere
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(sx, sy);
-
-  // Outer glowing coral frosted-glass shell
-  drawBlobPath(BASE_R, t, squeezeAmt, 0);
-  const rimGrad = ctx.createRadialGradient(-BASE_R * 0.3, -BASE_R * 0.35, 6, 0, 0, BASE_R * 1.1);
-  rimGrad.addColorStop(0, '#FFD0BE');
-  rimGrad.addColorStop(0.45, '#FF6F42');
-  rimGrad.addColorStop(0.85, '#FF3B08');
-  rimGrad.addColorStop(1, '#CC2600');
-  ctx.fillStyle = rimGrad;
-  ctx.fill();
-
-  // Clip inner core inside the morphing blob
-  ctx.save();
-  drawBlobPath(BASE_R - 10, t + 0.4, squeezeAmt, 0.8);
-  ctx.clip();
-
-  // Deep volcanic espresso glass core
-  const coreBg = ctx.createRadialGradient(0, 26, 8, 0, 12, BASE_R);
-  coreBg.addColorStop(0, '#4E3F42');
-  coreBg.addColorStop(0.55, '#2A2123');
-  coreBg.addColorStop(1, '#161113');
-  ctx.fillStyle = coreBg;
-  ctx.fillRect(-BASE_R, -BASE_R, BASE_R * 2, BASE_R * 2);
-
-  // Flowing molten ember aurora wave (upper liquid energy)
-  const waveY = -4 + Math.sin(t * 1.7) * 7 - glowEnergy * 6;
-  ctx.beginPath();
-  ctx.moveTo(-BASE_R * 1.2, -BASE_R * 1.2);
-  ctx.lineTo(BASE_R * 1.2, -BASE_R * 1.2);
-  for (let px = BASE_R * 1.2; px >= -BASE_R * 1.2; px -= 8) {
-    const py = waveY
-      + Math.sin(px * 0.045 + t * 2.2) * (9 + glowEnergy * 5)
-      + Math.cos(px * 0.08 - t * 1.6) * 5;
-    ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  const emberGrad = ctx.createRadialGradient(
-    Math.sin(t * 1.1) * 18, waveY - 12, 6,
-    0, -BASE_R * 0.35, BASE_R * 1.15
-  );
-  emberGrad.addColorStop(0, glowEnergy > 0.4 ? '#FFE29F' : '#FFA652');
-  emberGrad.addColorStop(0.35, '#FF5514');
-  emberGrad.addColorStop(0.75, '#D92600');
-  emberGrad.addColorStop(1, '#8F1200');
-  ctx.fillStyle = emberGrad;
-  ctx.fill();
-
-  // Secondary golden-coral inner energy glow pulse
-  const corePulse = ctx.createRadialGradient(
-    Math.cos(t * 1.3) * 14, waveY + 4, 2,
-    0, waveY, BASE_R * 0.65
-  );
-  corePulse.addColorStop(0, `rgba(255, 224, 178, ${0.58 + glowEnergy * 0.35})`);
-  corePulse.addColorStop(0.45, `rgba(255, 94, 34, ${0.32 + glowEnergy * 0.25})`);
-  corePulse.addColorStop(1, 'rgba(255, 94, 34, 0)');
-  ctx.fillStyle = corePulse;
-  ctx.beginPath();
-  ctx.arc(0, waveY, BASE_R * 0.65, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Frosted-glass top specular reflection
-  const sheen = ctx.createRadialGradient(-BASE_R * 0.32, -BASE_R * 0.38, 2, -BASE_R * 0.28, -BASE_R * 0.32, BASE_R * 0.62);
-  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
-  sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.12)');
-  sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(-BASE_R, -BASE_R, BASE_R * 2, BASE_R * 2);
-
-  // Subtle bright horizon bead
-  const bead = ctx.createRadialGradient(0, waveY + 6, 1, 0, waveY + 6, 20);
-  bead.addColorStop(0, `rgba(255, 245, 235, ${0.42 + glowEnergy * 0.3})`);
-  bead.addColorStop(1, 'rgba(255, 245, 235, 0)');
-  ctx.fillStyle = bead;
-  ctx.beginPath();
-  ctx.arc(0, waveY + 6, 20, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore(); // end core clip
-
-  // Outer crisp frosted-glass rim highlight
-  drawBlobPath(BASE_R - 1, t, squeezeAmt, 0);
-  ctx.strokeStyle = `rgba(255, 255, 255, ${0.48 + glowEnergy * 0.35})`;
-  ctx.lineWidth = 2.2;
-  ctx.stroke();
-
+  drawCrystalSphere(t, 1);
   ctx.restore();
+
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
@@ -905,33 +817,39 @@ requestAnimationFrame(animate);
 </html>
 """
 
+# ── Main Stage: Editorial Hero OR Active Chat Conversation ───────────────────
 current_chat = active_chat()
 
 if not current_chat["messages"]:
-    components.html(INTERACTIVE_ORB_HTML, height=270, scrolling=False)
     st.markdown(
         """
-        <div class="hero-copy">
-            <div class="orb-title">How can I help with your documents?</div>
-            <div class="orb-sub">
-                Upload a PDF in the sidebar and send a message — every answer is verified and grounded in your files.
-            </div>
+        <div class="hero-headline">
+            <span class="hl-muted">AI Powers</span>
+            <span class="hl-strong">Instant Knowledge</span>
+            <span class="hl-muted">And</span><br>
+            <span class="hl-strong">Document Access</span>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    c1, c2, c3 = st.columns(3)
+    components.html(CRYSTAL_EMBER_ORB_HTML, height=310, scrolling=False)
+
+    c1, c2, c3, c4 = st.columns(4)
     with c1:
-        if st.button("📄 Summarize key points", use_container_width=True):
+        if st.button("📄 Summarize PDF", use_container_width=True):
             st.session_state.pending_question = "Summarize the key points from the uploaded documents."
             st.rerun()
     with c2:
-        if st.button("🔍 Find policies & rules", use_container_width=True):
+        if st.button("⚖️ Key Policies", use_container_width=True):
             st.session_state.pending_question = "What are the main policies, rules, or requirements mentioned?"
             st.rerun()
     with c3:
-        if st.button("🧪 Test abstention", use_container_width=True):
+        if st.button("🔎 Extract Facts", use_container_width=True):
+            st.session_state.pending_question = "List the most important dates, numbers, and facts from the documents."
+            st.rerun()
+    with c4:
+        if st.button("🧪 Test Abstention", use_container_width=True):
             st.session_state.pending_question = "What is the secret Mars colony launch date?"
             st.rerun()
 else:
@@ -971,7 +889,7 @@ else:
 
 
 # ── Chat Input Handling ───────────────────────────────────────────────────────
-typed_question = st.chat_input("Message Ember RAG…")
+typed_question = st.chat_input("Ask me anything about your documents…")
 question = typed_question or st.session_state.pending_question
 st.session_state.pending_question = None
 
