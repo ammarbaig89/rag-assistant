@@ -1,0 +1,79 @@
+"""Offline unit tests for FastAPI validation and LangGraph routing (no API key required)."""
+
+from fastapi.testclient import TestClient
+from langchain_core.documents import Document
+
+from app.api import app
+from app.graph import route_after_grading
+
+client = TestClient(app)
+
+
+def test_health_endpoint():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_chat_rejects_empty_question():
+    response = client.post("/chat", json={"question": "   "})
+    assert response.status_code == 400
+    assert "empty" in response.json()["detail"].lower()
+
+
+def test_ingest_rejects_non_pdf():
+    response = client.post(
+        "/ingest",
+        files={"file": ("notes.txt", b"hello world", "text/plain")},
+    )
+    assert response.status_code == 400
+    assert "pdf" in response.json()["detail"].lower()
+
+
+def test_chat_returns_answer_and_sources(monkeypatch):
+    def fake_ask(question: str) -> dict:
+        return {
+            "answer": "Cancellations are free within 24 hours. [policy.pdf, page 1]",
+            "sources": [{"source": "policy.pdf", "page": 1, "preview": "Cancellations..."}],
+        }
+
+    monkeypatch.setattr("app.api.ask", fake_ask)
+    response = client.post("/chat", json={"question": "What is the cancellation policy?"})
+    assert response.status_code == 200
+    data = response.json()
+    assert "24 hours" in data["answer"]
+    assert len(data["sources"]) == 1
+    assert data["sources"][0]["source"] == "policy.pdf"
+
+
+def test_route_after_grading_generates_when_docs_present():
+    state = {
+        "question": "q",
+        "rewritten_question": "",
+        "documents": [Document(page_content="relevant text")],
+        "answer": "",
+        "retry_count": 0,
+    }
+    assert route_after_grading(state) == "generate"
+
+
+def test_route_after_grading_rewrites_once_when_no_docs():
+    state = {
+        "question": "q",
+        "rewritten_question": "",
+        "documents": [],
+        "answer": "",
+        "retry_count": 0,
+    }
+    assert route_after_grading(state) == "rewrite"
+
+
+def test_route_after_grading_stops_after_max_retry():
+    state = {
+        "question": "q",
+        "rewritten_question": "better q",
+        "documents": [],
+        "answer": "",
+        "retry_count": 1,
+    }
+    assert route_after_grading(state) == "generate"
