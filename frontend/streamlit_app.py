@@ -935,10 +935,10 @@ if not current_chat["messages"]:
     st.markdown(
         """
         <div class="hero-headline">
-            <span class="hl-muted">AI Powers</span>
-            <span class="hl-strong">Instant Knowledge</span>
-            <span class="hl-muted">And</span><br>
-            <span class="hl-strong">Document Access</span>
+            <span class="hl-muted">Ask Your</span>
+            <span class="hl-strong">Documents</span><br>
+            <span class="hl-muted">Get</span>
+            <span class="hl-strong">Verified Answers</span>
         </div>
         """,
         unsafe_allow_html=True,
