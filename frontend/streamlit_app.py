@@ -769,12 +769,14 @@ function animate(now) {
 
   ctx.save();
   ctx.globalCompositeOperation = 'destination-out';
-  const eraseGrad = ctx.createLinearGradient(0, cy + BASE_R + 2, 0, H - 8);
-  eraseGrad.addColorStop(0, 'rgba(0, 0, 0, 0.10)');
-  eraseGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.78)');
+  const eraseStart = cy + BASE_R + 2;
+  const eraseEnd = cy + BASE_R + 68;
+  const eraseGrad = ctx.createLinearGradient(0, eraseStart, 0, eraseEnd);
+  eraseGrad.addColorStop(0, 'rgba(0, 0, 0, 0.14)');
+  eraseGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.82)');
   eraseGrad.addColorStop(1, 'rgba(0, 0, 0, 1)');
   ctx.fillStyle = eraseGrad;
-  ctx.fillRect(0, cy + BASE_R + 2, W, H - (cy + BASE_R + 2));
+  ctx.fillRect(0, eraseStart, W + 20, H - eraseStart + 40);
   ctx.restore();
 
   for (let i = shockwaves.length - 1; i >= 0; i--) {
