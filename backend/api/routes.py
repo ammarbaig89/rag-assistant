@@ -1,27 +1,23 @@
 from pathlib import Path
 from uuid import uuid4
-from fastapi import FastAPI, UploadFile, File, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, UploadFile, File, HTTPException
 
-from app.graph import ask
-from app.ingestion import ingest_pdf
+from backend.api.schemas import ChatRequest, ChatResponse, IngestResponse
+from backend.ingestion.pdf_loader import ingest_pdf
+from backend.rag.graph import ask
 
-app = FastAPI(title="LangGraph RAG Assistant")
+router = APIRouter()
 
 UPLOAD_DIR = Path("data/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
-class ChatRequest(BaseModel):
-    question: str
-
-
-@app.get("/health")
+@router.get("/health")
 def health():
     return {"status": "ok"}
 
 
-@app.post("/ingest")
+@router.post("/ingest", response_model=IngestResponse)
 async def ingest(file: UploadFile = File(...)):
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(400, "Only PDF files are accepted.")
@@ -42,7 +38,7 @@ async def ingest(file: UploadFile = File(...)):
     return {"filename": file.filename, "chunks_indexed": count}
 
 
-@app.post("/chat")
+@router.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
     question = request.question.strip()
     if not question:

@@ -5,7 +5,7 @@ Run after ingesting at least one PDF (and adding your OPENAI_API_KEY to .env):
 """
 
 import sys
-from app.ingestion import get_vector_store
+from backend.ingestion.vectorstore import get_vector_store
 
 
 def inspect_retrieval(query: str, k: int = 4) -> None:

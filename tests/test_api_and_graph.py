@@ -3,8 +3,8 @@
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 
-from app.api import app
-from app.graph import route_after_grading
+from backend.api.main import app
+from backend.rag.nodes import route_after_grading
 
 client = TestClient(app)
 
@@ -37,7 +37,7 @@ def test_chat_returns_answer_and_sources(monkeypatch):
             "sources": [{"source": "policy.pdf", "page": 1, "preview": "Cancellations..."}],
         }
 
-    monkeypatch.setattr("app.api.ask", fake_ask)
+    monkeypatch.setattr("backend.api.routes.ask", fake_ask)
     response = client.post("/chat", json={"question": "What is the cancellation policy?"})
     assert response.status_code == 200
     data = response.json()

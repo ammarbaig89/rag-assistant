@@ -1,35 +1,47 @@
 # rag-assistant
 
-A learning-first **Corrective RAG Document Knowledge-Base Assistant** built in structured phases using **LangGraph**, **LangChain + OpenAI**, **ChromaDB**, **FastAPI**, **Streamlit**, and **LangSmith**.
+A production-structured **Corrective RAG Document Knowledge-Base Assistant** built with **LangGraph**, **LangChain + OpenAI**, **ChromaDB**, **FastAPI**, **Streamlit (3D Glassmorphism UI)**, and **LangSmith**.
 
 ## Project Roadmap
 
 Follow the complete phase-by-phase build and learning guide in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
-## Project Structure
+## Standard Layered Project Structure
 
 ```text
 .
-├── app/
-│   ├── __init__.py
-│   ├── config.py        # Phase 0: Environment & model configuration
-│   ├── ingestion.py     # Phase 1: PDF loading, chunking & ChromaDB indexing
-│   ├── prompts.py       # Phase 3: Grading, rewriting & grounded answer prompts
-│   ├── graph.py         # Phase 3: LangGraph Corrective RAG workflow
-│   └── api.py           # Phase 5: FastAPI backend (/health, /ingest, /chat)
-├── ui/
-│   └── streamlit_app.py # Phase 5: Streamlit upload & chat UI
+├── backend/
+│   ├── core/
+│   │   └── config.py           # Environment & model configuration
+│   ├── ingestion/
+│   │   ├── vectorstore.py      # Persistent ChromaDB + OpenAI embeddings
+│   │   └── pdf_loader.py       # PDF loading, chunking & indexing
+│   ├── rag/
+│   │   ├── state.py            # LangGraph RAGState TypedDict
+│   │   ├── prompts.py          # Grading, rewriting & grounded answer prompts
+│   │   ├── nodes.py            # retrieve, grade, rewrite, generate & router
+│   │   └── graph.py            # Compiled StateGraph & ask() entrypoint
+│   └── api/
+│       ├── schemas.py          # Pydantic request/response contracts
+│       ├── routes.py           # /health, /ingest, /chat endpoints
+│       └── main.py             # FastAPI application entrypoint
+├── frontend/
+│   └── streamlit_app.py        # 3D Glassmorphism upload & chat UI
+├── evals/                      # Phase 7: LangSmith datasets & evaluators
+├── tests/
+│   ├── check_retrieval.py      # Standalone semantic retrieval inspector
+│   └── test_api_and_graph.py   # Offline API & graph routing tests
 ├── data/
-│   └── uploads/         # Uploaded PDFs (gitignored)
-├── chroma_db/           # Persistent Chroma vector store (gitignored)
-├── tests/               # Retrieval, grounding & API tests
-├── PROJECT_PLAN.md      # Full phased development & learning guide
-├── requirements.txt     # Python dependencies
-├── .env.example         # Environment variable template
+│   └── uploads/                # Uploaded PDFs (gitignored)
+├── chroma_db/                  # Persistent Chroma vector store (gitignored)
+├── PROJECT_PLAN.md             # Full phased development & learning guide
+├── requirements.txt            # Python dependencies
+├── requirements-lock.txt       # Exact resolved dependency versions
+├── .env.example                # Environment variable template
 └── .gitignore
 ```
 
-## Quick Start (Phase 0)
+## Quick Start
 
 ```powershell
 python -m venv .venv
@@ -39,4 +51,21 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Fill in `OPENAI_API_KEY` and `LANGSMITH_API_KEY` inside `.env`, then proceed through [PROJECT_PLAN.md](PROJECT_PLAN.md).
+Fill in `OPENAI_API_KEY` and `LANGSMITH_API_KEY` inside `.env`, then run the backend and frontend in two terminals:
+
+**Terminal 1 — FastAPI Backend:**
+```powershell
+.venv\Scripts\Activate.ps1
+uvicorn backend.api.main:app --reload
+```
+
+**Terminal 2 — Streamlit 3D UI:**
+```powershell
+.venv\Scripts\Activate.ps1
+streamlit run frontend/streamlit_app.py
+```
+
+**Run Tests:**
+```powershell
+.venv\Scripts\python.exe -m pytest -v
+```
