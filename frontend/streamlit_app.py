@@ -39,9 +39,18 @@ def create_new_chat() -> None:
     st.session_state.active_chat_id = new_id
 
 
+def toggle_sidebar() -> None:
+    st.session_state.sidebar_expanded = not st.session_state.sidebar_expanded
+
+
+def select_chat(chat_id: str) -> None:
+    st.session_state.active_chat_id = chat_id
+
+
+@st.cache_data(ttl=15, show_spinner=False)
 def check_backend_health() -> bool:
     try:
-        r = requests.get(f"{API}/health", timeout=2)
+        r = requests.get(f"{API}/health", timeout=0.4)
         return r.ok and r.json().get("status") == "ok"
     except Exception:
         return False
@@ -247,6 +256,11 @@ st.markdown(
         margin: 0.45rem auto !important;
     }}
 
+    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {{
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 1.4 !important;
+    }}
     .rail-section-title {{
         display: block;
         font-size: 0.66rem;
@@ -254,9 +268,9 @@ st.markdown(
         text-transform: uppercase;
         letter-spacing: 0.1em;
         color: var(--ink-secondary);
-        padding: 0.25rem 0.45rem 0.15rem 0.45rem;
-        margin: 0;
-        line-height: 1.3;
+        padding: 0.35rem 0.45rem 0.55rem 0.45rem;
+        margin: 0 !important;
+        line-height: 1.4;
     }}
 
     /* Clean Professional Nav Items */
@@ -563,21 +577,23 @@ def render_sources(sources: list[dict]) -> None:
         )
 
 
-# ── Expandable Glassmorphism Sidebar (Zero Hover Tooltips, Clean Spacing) ────
+# ── Expandable Glassmorphism Sidebar (Single-Rerun Instant Toggle) ───────────
 with st.sidebar:
     expanded = st.session_state.sidebar_expanded
 
     arrow_icon = ":material/chevron_left:" if expanded else ":material/chevron_right:"
     arrow_label = "Collapse" if expanded else ""
-    if st.button(arrow_label, icon=arrow_icon, key="rail_toggle"):
-        st.session_state.sidebar_expanded = not expanded
-        st.rerun()
+    st.button(arrow_label, icon=arrow_icon, key="rail_toggle", on_click=toggle_sidebar)
 
     st.divider()
 
-    if st.button("New Chat" if expanded else "", icon=":material/edit_square:", key="rail_new", type="primary"):
-        create_new_chat()
-        st.rerun()
+    st.button(
+        "New Chat" if expanded else "",
+        icon=":material/edit_square:",
+        key="rail_new",
+        type="primary",
+        on_click=create_new_chat,
+    )
 
     if st.button("Conversations" if expanded else "", icon=":material/forum:", key="rail_chats"):
         open_chats_dialog()
@@ -594,9 +610,14 @@ with st.sidebar:
         for cid, cdata in list(reversed(list(st.session_state.chats.items())))[:5]:
             is_cur = cid == st.session_state.active_chat_id
             icon = ":material/radio_button_checked:" if is_cur else ":material/chat_bubble_outline:"
-            if st.button(cdata["title"], icon=icon, key=f"side_chat_{cid}", use_container_width=True):
-                st.session_state.active_chat_id = cid
-                st.rerun()
+            st.button(
+                cdata["title"],
+                icon=icon,
+                key=f"side_chat_{cid}",
+                use_container_width=True,
+                on_click=select_chat,
+                args=(cid,),
+            )
 
     st.divider()
     is_online = check_backend_health()
