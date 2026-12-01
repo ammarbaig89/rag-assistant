@@ -25,6 +25,8 @@ if "indexed_docs" not in st.session_state:
     st.session_state.indexed_docs = []
 if "pending_question" not in st.session_state:
     st.session_state.pending_question = None
+if "sidebar_expanded" not in st.session_state:
+    st.session_state.sidebar_expanded = False
 
 
 def active_chat() -> dict:
@@ -174,11 +176,7 @@ st.markdown(
     #MainMenu, footer {{ visibility: hidden; display: none; }}
     header[data-testid="stHeader"] {{
         background: transparent !important;
-        height: 0.5rem !important;
-    }}
-    [data-testid="stSidebarCollapseButton"],
-    [data-testid="collapsedControl"] {{
-        display: none !important;
+        height: 2.2rem !important;
     }}
     [data-testid="stBottom"],
     [data-testid="stBottom"] > div,
@@ -205,80 +203,130 @@ st.markdown(
         border: none !important;
     }}
 
-    /* ── Slim Crisp-White Left Icon Rail (Exact Reference Sidebar!) ──────── */
+    /* ── True Glassmorphism Expandable Sidebar ───────────────────────────── */
     section[data-testid="stSidebar"] {{
-        width: 74px !important;
-        min-width: 74px !important;
-        max-width: 74px !important;
-        background: rgba(255, 255, 255, 0.94) !important;
-        backdrop-filter: blur(20px) !important;
-        border-right: 1px solid var(--soft-line) !important;
-        box-shadow: 4px 0 24px rgba(29, 26, 24, 0.04);
+        width: {'264px' if st.session_state.sidebar_expanded else '78px'} !important;
+        min-width: {'264px' if st.session_state.sidebar_expanded else '78px'} !important;
+        max-width: {'264px' if st.session_state.sidebar_expanded else '78px'} !important;
+        background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.56) 0%,
+            rgba(248, 247, 242, 0.44) 55%,
+            rgba(255, 246, 241, 0.50) 100%
+        ) !important;
+        backdrop-filter: blur(26px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.85) !important;
+        box-shadow:
+            10px 0 36px rgba(29, 26, 24, 0.06),
+            inset -1px 0 0 rgba(255, 255, 255, 0.65) !important;
+        transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
     section[data-testid="stSidebar"] > div:first-child {{
-        padding: 1.15rem 0.6rem !important;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        padding: {'1.15rem 1rem' if st.session_state.sidebar_expanded else '1.15rem 0.65rem'} !important;
     }}
     section[data-testid="stSidebar"] .stVerticalBlock {{
-        gap: 0.65rem !important;
-        align-items: center !important;
+        gap: 0.5rem !important;
+        align-items: {'stretch' if st.session_state.sidebar_expanded else 'center'} !important;
+    }}
+    section[data-testid="stSidebar"] hr {{
+        border-color: rgba(29, 26, 24, 0.08) !important;
+        margin: 0.65rem 0 !important;
     }}
 
-    /* Rail Top Brand Mark */
-    .rail-logo {{
-        width: 36px; height: 36px;
-        border-radius: 50%;
-        margin: 0 auto 2.8rem auto;
-        background: radial-gradient(circle at 32% 28%, #FFD2C2 0%, #FF5526 52%, #2B2123 100%);
-        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.28), inset 0 1px 4px rgba(255, 255, 255, 0.8);
+    /* Minimalist Monochrome Glass Brand Header (No orange sphere) */
+    .rail-header {{
+        display: flex;
+        align-items: center;
+        justify-content: {'flex-start' if st.session_state.sidebar_expanded else 'center'};
+        gap: 0.65rem;
+        margin-bottom: 1.25rem;
+        padding: 0.15rem 0.2rem;
+    }}
+    .rail-mark {{
+        width: 34px; height: 34px;
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.96);
+        box-shadow: 0 6px 16px rgba(29, 26, 24, 0.07), inset 0 1px 0 #FFFFFF;
+        flex-shrink: 0;
+    }}
+    .rail-brand-text {{
+        font-weight: 700;
+        font-size: 0.98rem;
+        letter-spacing: -0.02em;
+        color: var(--ink-primary);
+    }}
+    .rail-section-title {{
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--ink-secondary);
+        margin: 0.4rem 0 0.2rem 0.25rem;
     }}
 
-    /* Rail Circular Icon Buttons */
+    /* Glassmorphic Vector-Icon Sidebar Buttons */
     section[data-testid="stSidebar"] .stButton > button {{
-        width: 44px !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
         height: 44px !important;
         min-height: 44px !important;
-        padding: 0 !important;
-        border-radius: 50% !important;
+        padding: {'0 0.9rem' if st.session_state.sidebar_expanded else '0'} !important;
+        border-radius: {'14px' if st.session_state.sidebar_expanded else '14px'} !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        font-size: 1.08rem !important;
-        background: transparent !important;
-        border: 1px solid transparent !important;
-        box-shadow: none !important;
+        justify-content: {'flex-start' if st.session_state.sidebar_expanded else 'center'} !important;
+        gap: 0.65rem !important;
+        font-size: 0.86rem !important;
+        font-weight: 500 !important;
+        background: rgba(255, 255, 255, 0.36) !important;
+        backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.62) !important;
+        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
         color: var(--ink-primary) !important;
-        transition: all 0.2s ease !important;
+        transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
     section[data-testid="stSidebar"] .stButton > button:hover {{
-        background: rgba(255, 74, 28, 0.09) !important;
-        border-color: rgba(255, 74, 28, 0.18) !important;
-        transform: scale(1.06) !important;
+        background: rgba(255, 255, 255, 0.85) !important;
+        border-color: rgba(255, 74, 28, 0.32) !important;
+        box-shadow: 0 8px 18px rgba(255, 74, 28, 0.11), inset 0 1px 0 #FFFFFF !important;
+        transform: translateY(-1px) !important;
     }}
-    /* Highlighted Active Top Icon (Warm Soft Halo like Reference!) */
     section[data-testid="stSidebar"] button[kind="primary"] {{
-        background: radial-gradient(circle at 35% 30%, #FFE4D6 0%, #FFD0B8 55%, #F2DDD2 100%) !important;
-        border: 1px solid rgba(255, 120, 78, 0.28) !important;
-        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.16) !important;
-        color: var(--ink-primary) !important;
+        background: linear-gradient(135deg, rgba(255, 92, 42, 0.18), rgba(255, 148, 102, 0.22)) !important;
+        border: 1px solid rgba(255, 74, 28, 0.32) !important;
+        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+        color: #C2330C !important;
+        font-weight: 600 !important;
     }}
     section[data-testid="stSidebar"] button[kind="primary"] * {{
-        color: var(--ink-primary) !important;
+        color: #C2330C !important;
     }}
 
-    .rail-spacer {{ height: 32vh; }}
-    .rail-dot-wrap {{
-        display: flex; justify-content: center; margin-top: 0.4rem;
+    .rail-status {{
+        display: flex;
+        align-items: center;
+        justify-content: {'space-between' if st.session_state.sidebar_expanded else 'center'};
+        padding: {'0.52rem 0.78rem' if st.session_state.sidebar_expanded else '0.52rem 0'};
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.88);
+        font-size: 0.76rem;
+        color: var(--ink-secondary);
+        margin-top: 0.5rem;
+    }}
+    .rail-status-left {{
+        display: inline-flex; align-items: center; gap: 0.45rem;
+        font-weight: 600; color: var(--ink-primary);
     }}
     .dot-live {{
-        width: 9px; height: 9px; border-radius: 50%;
+        width: 8px; height: 8px; border-radius: 50%;
         background: #10B981;
         box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
     }}
     .dot-off {{
-        width: 9px; height: 9px; border-radius: 50%;
+        width: 8px; height: 8px; border-radius: 50%;
         background: #F59E0B;
         box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
     }}
@@ -446,31 +494,75 @@ def render_sources(sources: list[dict]) -> None:
         )
 
 
-# ── Slim Crisp-White Left Icon Rail ───────────────────────────────────────────
+# ── Expandable Glassmorphism Sidebar with Crisp Vector Material Icons ─────────
 with st.sidebar:
-    st.markdown('<div class="rail-logo" title="Ember RAG"></div>', unsafe_allow_html=True)
+    expanded = st.session_state.sidebar_expanded
+    brand_title_html = '<span class="rail-brand-text">Ember RAG</span>' if expanded else ""
+    st.markdown(
+        f"""
+        <div class="rail-header">
+            <div class="rail-mark">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D1A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a9 9 0 1 0 9 9" />
+                    <circle cx="12" cy="12" r="3" />
+                </svg>
+            </div>
+            {brand_title_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    if st.button("✨", key="rail_new", type="primary", help="New Chat"):
+    toggle_icon = ":material/left_panel_close:" if expanded else ":material/left_panel_open:"
+    toggle_label = "Collapse" if expanded else ""
+    if st.button(toggle_label, icon=toggle_icon, key="rail_toggle", help="Expand / Collapse Sidebar"):
+        st.session_state.sidebar_expanded = not expanded
+        st.rerun()
+
+    st.divider()
+
+    if st.button("New Chat" if expanded else "", icon=":material/edit_square:", key="rail_new", type="primary", help="New Chat"):
         create_new_chat()
         st.rerun()
 
-    if st.button("💬", key="rail_chats", help="Conversations"):
+    if st.button("Conversations" if expanded else "", icon=":material/forum:", key="rail_chats", help="Conversations"):
         open_chats_dialog()
 
-    if st.button("📄", key="rail_pdf", help="Upload & Index PDFs"):
+    if st.button("Knowledge Base" if expanded else "", icon=":material/upload_file:", key="rail_pdf", help="Upload & Index PDFs"):
         open_upload_dialog()
 
-    if st.button("⚙️", key="rail_status", help="System Status"):
+    if st.button("System Status" if expanded else "", icon=":material/tune:", key="rail_status", help="System Status"):
         open_status_dialog()
 
-    st.markdown('<div class="rail-spacer"></div>', unsafe_allow_html=True)
+    if expanded:
+        st.divider()
+        st.markdown('<div class="rail-section-title">Recent Chats</div>', unsafe_allow_html=True)
+        for cid, cdata in list(reversed(list(st.session_state.chats.items())))[:5]:
+            is_cur = cid == st.session_state.active_chat_id
+            icon = ":material/radio_button_checked:" if is_cur else ":material/chat_bubble_outline:"
+            if st.button(cdata["title"], icon=icon, key=f"side_chat_{cid}", use_container_width=True):
+                st.session_state.active_chat_id = cid
+                st.rerun()
+
+    st.divider()
     is_online = check_backend_health()
     dot_cls = "dot-live" if is_online else "dot-off"
-    tip = "FastAPI Online" if is_online else "FastAPI Offline"
-    st.markdown(
-        f'<div class="rail-dot-wrap" title="{tip}"><span class="{dot_cls}"></span></div>',
-        unsafe_allow_html=True,
-    )
+    status_text = "API Online" if is_online else "API Offline"
+    if expanded:
+        st.markdown(
+            f"""
+            <div class="rail-status">
+                <span class="rail-status-left"><span class="{dot_cls}"></span>{status_text}</span>
+                <span>{len(st.session_state.indexed_docs)} PDFs</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            f'<div class="rail-status" title="{status_text}"><span class="{dot_cls}"></span></div>',
+            unsafe_allow_html=True,
+        )
 
 
 # ── Top-Right Floating Pill (Matches Reference "+ Connect Wallet" Pill) ──────
