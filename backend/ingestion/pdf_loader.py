@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -5,11 +6,29 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from backend.ingestion.vectorstore import get_vector_store
 
 
-def ingest_pdf(file_path: str) -> int:
-    """Load a PDF, split into overlapping chunks with metadata, and index in ChromaDB."""
+def compute_file_hash(file_path: Path) -> str:
+    """Compute a stable SHA-256 hash of a file for duplicate-safe indexing."""
+    sha256 = hashlib.sha256()
+    with file_path.open("rb") as f:
+        for block in iter(lambda: f.read(65536), b""):
+            sha256.update(block)
+    return sha256.hexdigest()
+
+
+def build_chunk_ids(file_hash: str, count: int) -> list[str]:
+    """Generate deterministic chunk IDs so re-uploading the same PDF overwrites cleanly."""
+    prefix = file_hash[:16]
+    return [f"{prefix}-chunk-{i}" for i in range(count)]
+
+
+def ingest_pdf(file_path: str, original_filename: str | None = None) -> int:
+    """Load a PDF, split into overlapping chunks with stable IDs & metadata, and upsert into ChromaDB."""
     path = Path(file_path)
     if not path.exists() or path.suffix.lower() != ".pdf":
         raise ValueError("Provide an existing PDF file.")
+
+    source_name = original_filename or path.name
+    file_hash = compute_file_hash(path)
 
     pages = PyPDFLoader(str(path)).load()
     splitter = RecursiveCharacterTextSplitter(
@@ -19,11 +38,41 @@ def ingest_pdf(file_path: str) -> int:
     )
     chunks = splitter.split_documents(pages)
 
-    for chunk in chunks:
-        chunk.metadata["source"] = path.name
-
     if not chunks:
         raise ValueError("No extractable text found in this PDF.")
 
-    get_vector_store().add_documents(chunks)
+    for idx, chunk in enumerate(chunks):
+        chunk.metadata["source"] = source_name
+        chunk.metadata["file_hash"] = file_hash
+        chunk.metadata["chunk_index"] = idx
+
+    chunk_ids = build_chunk_ids(file_hash, len(chunks))
+    store = get_vector_store()
+
+    # Remove any prior chunks for the same file hash before re-indexing (idempotent re-uploads)
+    try:
+        store.delete(where={"file_hash": file_hash})
+    except Exception:
+        pass
+
+    store.add_documents(chunks, ids=chunk_ids)
     return len(chunks)
+
+
+def list_indexed_documents() -> list[dict]:
+    """Return a summary of indexed PDF sources and their chunk counts."""
+    store = get_vector_store()
+    data = store.get(include=["metadatas"])
+    counts: dict[str, int] = {}
+    for meta in data.get("metadatas") or []:
+        if not meta:
+            continue
+        src = str(meta.get("source", "unknown"))
+        counts[src] = counts.get(src, 0) + 1
+    return [{"source": src, "chunks": cnt} for src, cnt in sorted(counts.items())]
+
+
+def delete_document_by_source(source: str) -> None:
+    """Delete all indexed chunks matching a document source name."""
+    store = get_vector_store()
+    store.delete(where={"source": source})

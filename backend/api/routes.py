@@ -1,11 +1,22 @@
+import logging
 from pathlib import Path
 from uuid import uuid4
 from fastapi import APIRouter, UploadFile, File, HTTPException
 
-from backend.api.schemas import ChatRequest, ChatResponse, IngestResponse
-from backend.ingestion.pdf_loader import ingest_pdf
+from backend.api.schemas import (
+    ChatRequest,
+    ChatResponse,
+    IngestResponse,
+    DocumentListResponse,
+)
+from backend.ingestion.pdf_loader import (
+    ingest_pdf,
+    list_indexed_documents,
+    delete_document_by_source,
+)
 from backend.rag.graph import ask
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 UPLOAD_DIR = Path("data/uploads")
@@ -15,6 +26,27 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 @router.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@router.get("/documents", response_model=DocumentListResponse)
+def list_documents():
+    try:
+        return {"documents": list_indexed_documents()}
+    except Exception as exc:
+        logger.exception("Failed to list documents")
+        raise HTTPException(500, f"Could not list documents: {exc}")
+
+
+@router.delete("/documents/{source}")
+def delete_document(source: str):
+    if not source.strip():
+        raise HTTPException(400, "Document source cannot be empty.")
+    try:
+        delete_document_by_source(source)
+        return {"deleted": source}
+    except Exception as exc:
+        logger.exception("Failed to delete document %s", source)
+        raise HTTPException(500, f"Could not delete document: {exc}")
 
 
 @router.post("/ingest", response_model=IngestResponse)
@@ -30,9 +62,10 @@ async def ingest(file: UploadFile = File(...)):
     destination.write_bytes(content)
 
     try:
-        count = ingest_pdf(str(destination))
+        count = ingest_pdf(str(destination), original_filename=file.filename)
     except Exception as exc:
         destination.unlink(missing_ok=True)
+        logger.warning("PDF ingestion failed for %s: %s", file.filename, exc)
         raise HTTPException(400, f"Ingestion failed: {exc}")
 
     return {"filename": file.filename, "chunks_indexed": count}
@@ -47,4 +80,5 @@ def chat(request: ChatRequest):
     try:
         return ask(question)
     except Exception as exc:
+        logger.exception("Chat request failed")
         raise HTTPException(500, f"Chat failed: {exc}")

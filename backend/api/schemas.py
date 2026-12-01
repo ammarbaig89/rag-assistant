@@ -19,3 +19,12 @@ class ChatResponse(BaseModel):
 class IngestResponse(BaseModel):
     filename: str
     chunks_indexed: int
+
+
+class DocumentSummary(BaseModel):
+    source: str
+    chunks: int
+
+
+class DocumentListResponse(BaseModel):
+    documents: list[DocumentSummary]

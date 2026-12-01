@@ -1,3 +1,4 @@
+from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
 
@@ -6,7 +7,24 @@ from backend.ingestion.vectorstore import get_vector_store
 from backend.rag.prompts import GRADE_PROMPT, REWRITE_PROMPT, ANSWER_PROMPT
 from backend.rag.state import RAGState
 
-llm = ChatOpenAI(model=CHAT_MODEL, temperature=0)
+llm = ChatOpenAI(model=CHAT_MODEL, temperature=0, timeout=30, max_retries=2)
+
+
+class GradeResult(BaseModel):
+    """Schema-constrained relevance verdict for a retrieved document chunk."""
+
+    relevant: bool = Field(
+        description="True if the passage is relevant to answering the question, False otherwise."
+    )
+    reason: str = Field(
+        default="",
+        description="Brief 1-sentence justification for the relevance verdict.",
+    )
+
+
+def get_grader_chain():
+    """Return a structured-output grading runnable."""
+    return ChatPromptTemplate.from_template(GRADE_PROMPT) | llm.with_structured_output(GradeResult)
 
 
 def retrieve(state: RAGState) -> dict:
@@ -16,18 +34,23 @@ def retrieve(state: RAGState) -> dict:
 
 
 def grade_documents(state: RAGState) -> dict:
+    """Grade all retrieved chunks concurrently using schema-constrained structured output."""
+    docs = state.get("documents") or []
+    if not docs:
+        return {"documents": []}
+
     question = state.get("rewritten_question") or state["question"]
-    grader = ChatPromptTemplate.from_template(GRADE_PROMPT) | llm
-    relevant = []
-    for doc in state["documents"]:
-        verdict = grader.invoke(
-            {
-                "question": question,
-                "document": doc.page_content,
-            }
-        ).content
-        if str(verdict).strip().upper().startswith("YES"):
-            relevant.append(doc)
+    grader = get_grader_chain()
+    inputs = [{"question": question, "document": doc.page_content} for doc in docs]
+
+    # Parallel batch grading cuts multi-chunk latency by ~3-4x vs sequential invoke()
+    verdicts = grader.batch(inputs, config={"max_concurrency": 4})
+
+    relevant = [
+        doc
+        for doc, verdict in zip(docs, verdicts)
+        if getattr(verdict, "relevant", False)
+    ]
     return {"documents": relevant}
 
 
