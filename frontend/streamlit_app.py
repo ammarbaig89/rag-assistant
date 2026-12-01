@@ -118,14 +118,14 @@ empty_lock_css = (
         height: 100vh !important;
     }
     .block-container {
-        padding-top: 0.75rem !important;
+        padding-top: 2.2rem !important;
         padding-bottom: 1rem !important;
     }
     """
     if is_empty_chat
     else """
     .block-container {
-        padding-top: 1.2rem !important;
+        padding-top: 1.8rem !important;
         padding-bottom: 6.5rem !important;
     }
     """
@@ -209,76 +209,77 @@ st.markdown(
 
     /* ── Professional Expandable Glassmorphism Sidebar ───────────────────── */
     section[data-testid="stSidebar"] {{
-        width: {'248px' if st.session_state.sidebar_expanded else '72px'} !important;
-        min-width: {'248px' if st.session_state.sidebar_expanded else '72px'} !important;
-        max-width: {'248px' if st.session_state.sidebar_expanded else '72px'} !important;
+        width: {'244px' if st.session_state.sidebar_expanded else '70px'} !important;
+        min-width: {'244px' if st.session_state.sidebar_expanded else '70px'} !important;
+        max-width: {'244px' if st.session_state.sidebar_expanded else '70px'} !important;
         background: linear-gradient(
             180deg,
-            rgba(255, 255, 255, 0.64) 0%,
-            rgba(249, 248, 244, 0.52) 55%,
-            rgba(255, 247, 242, 0.58) 100%
+            rgba(255, 255, 255, 0.66) 0%,
+            rgba(249, 248, 244, 0.54) 55%,
+            rgba(255, 247, 242, 0.60) 100%
         ) !important;
         backdrop-filter: blur(28px) saturate(165%) !important;
         -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.9) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.92) !important;
         box-shadow:
-            8px 0 32px rgba(29, 26, 24, 0.045),
+            8px 0 30px rgba(29, 26, 24, 0.04),
             inset -1px 0 0 rgba(255, 255, 255, 0.7) !important;
-        transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.24s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.22s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
     section[data-testid="stSidebar"] > div:first-child {{
-        padding: {'1.15rem 0.85rem' if st.session_state.sidebar_expanded else '1.15rem 0.5rem'} !important;
+        padding: {'1rem 0.75rem' if st.session_state.sidebar_expanded else '1rem 0'} !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
         padding: 0 !important;
     }}
     section[data-testid="stSidebar"] .stVerticalBlock {{
-        gap: 0.38rem !important;
+        gap: 0.4rem !important;
         align-items: {'stretch' if st.session_state.sidebar_expanded else 'center'} !important;
     }}
     section[data-testid="stSidebar"] .stElementContainer {{
-        width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '42px'} !important;
+        margin: {'0' if st.session_state.sidebar_expanded else '0 auto'} !important;
         display: block !important;
     }}
     section[data-testid="stSidebar"] hr {{
         border-color: rgba(29, 26, 24, 0.07) !important;
-        width: {'100%' if st.session_state.sidebar_expanded else '32px'} !important;
-        margin: 0.55rem auto !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '28px'} !important;
+        margin: 0.45rem auto !important;
     }}
 
     .rail-section-title {{
         display: block;
-        font-size: 0.67rem;
+        font-size: 0.66rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         color: var(--ink-secondary);
-        padding: 0.35rem 0.5rem 0.2rem 0.5rem;
+        padding: 0.25rem 0.45rem 0.15rem 0.45rem;
         margin: 0;
-        line-height: 1.4;
+        line-height: 1.3;
     }}
 
-    /* Clean Professional Nav Items (Left-Aligned Expanded / 44px Tile Collapsed) */
+    /* Clean Professional Nav Items */
     section[data-testid="stSidebar"] .stButton {{
-        width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '42px'} !important;
     }}
     section[data-testid="stSidebar"] .stButton > button {{
-        width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
-        height: {'40px' if st.session_state.sidebar_expanded else '44px'} !important;
-        min-height: {'40px' if st.session_state.sidebar_expanded else '44px'} !important;
-        padding: {'0 0.78rem' if st.session_state.sidebar_expanded else '0'} !important;
-        border-radius: 12px !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '42px'} !important;
+        height: {'38px' if st.session_state.sidebar_expanded else '42px'} !important;
+        min-height: {'38px' if st.session_state.sidebar_expanded else '42px'} !important;
+        padding: {'0 0.72rem' if st.session_state.sidebar_expanded else '0'} !important;
+        border-radius: 11px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: {'flex-start' if st.session_state.sidebar_expanded else 'center'} !important;
-        gap: 0.6rem !important;
-        font-size: 0.84rem !important;
+        gap: 0.55rem !important;
+        font-size: 0.83rem !important;
         font-weight: 500 !important;
         background: {'transparent' if st.session_state.sidebar_expanded else 'rgba(255, 255, 255, 0.52)'} !important;
-        border: 1px solid {'transparent' if st.session_state.sidebar_expanded else 'rgba(255, 255, 255, 0.82)'} !important;
-        box-shadow: {'none' if st.session_state.sidebar_expanded else '0 2px 8px rgba(29, 26, 24, 0.04)'} !important;
+        border: 1px solid {'transparent' if st.session_state.sidebar_expanded else 'rgba(255, 255, 255, 0.84)'} !important;
+        box-shadow: {'none' if st.session_state.sidebar_expanded else '0 2px 6px rgba(29, 26, 24, 0.04)'} !important;
         color: var(--ink-primary) !important;
-        transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease !important;
+        transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
         outline: none !important;
     }}
     section[data-testid="stSidebar"] .stButton > button > div {{
@@ -289,21 +290,21 @@ st.markdown(
         text-align: left !important;
     }}
     section[data-testid="stSidebar"] .stButton > button:hover {{
-        background: rgba(255, 255, 255, 0.82) !important;
+        background: rgba(255, 255, 255, 0.86) !important;
         border-color: rgba(29, 26, 24, 0.08) !important;
-        box-shadow: 0 4px 12px rgba(29, 26, 24, 0.05) !important;
+        box-shadow: 0 3px 10px rgba(29, 26, 24, 0.05) !important;
         transform: none !important;
     }}
     section[data-testid="stSidebar"] .stButton > button:focus,
     section[data-testid="stSidebar"] .stButton > button:focus-visible {{
         box-shadow: none !important;
         outline: none !important;
-        border-color: rgba(255, 74, 28, 0.28) !important;
+        border-color: rgba(255, 74, 28, 0.24) !important;
     }}
     section[data-testid="stSidebar"] button[kind="primary"] {{
         background: linear-gradient(135deg, rgba(255, 92, 42, 0.14), rgba(255, 148, 102, 0.20)) !important;
-        border: 1px solid rgba(255, 74, 28, 0.26) !important;
-        box-shadow: 0 3px 10px rgba(255, 74, 28, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+        border: 1px solid rgba(255, 74, 28, 0.25) !important;
+        box-shadow: 0 2px 8px rgba(255, 74, 28, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
         color: #C2330C !important;
         font-weight: 600 !important;
     }}
@@ -311,21 +312,21 @@ st.markdown(
         color: #C2330C !important;
     }}
 
-    /* Full-Width Expanded / 44px Collapsed Glass Status Footer */
+    /* Full-Width Expanded / 42px Collapsed Glass Status Footer */
     .rail-status {{
-        width: {'100%' if st.session_state.sidebar_expanded else '44px'};
-        height: 40px;
+        width: {'100%' if st.session_state.sidebar_expanded else '42px'};
+        height: 38px;
         margin: 0 auto;
         display: flex;
         align-items: center;
         justify-content: {'space-between' if st.session_state.sidebar_expanded else 'center'};
         gap: 0.5rem;
-        padding: {'0 0.78rem' if st.session_state.sidebar_expanded else '0'};
-        border-radius: 12px;
+        padding: {'0 0.72rem' if st.session_state.sidebar_expanded else '0'};
+        border-radius: 11px;
         background: rgba(255, 255, 255, 0.68);
         border: 1px solid rgba(255, 255, 255, 0.95);
-        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.04);
-        font-size: 0.76rem;
+        box-shadow: 0 2px 6px rgba(29, 26, 24, 0.04);
+        font-size: 0.75rem;
         color: var(--ink-secondary);
         white-space: nowrap;
     }}
@@ -388,34 +389,6 @@ st.markdown(
         transform: translateY(1px) !important;
     }}
 
-    /* Sleek Top-Right Upload PDF Action Pill */
-    .st-key-top_upload_pill {{
-        display: flex !important;
-        justify-content: flex-end !important;
-    }}
-    .st-key-top_upload_pill button {{
-        width: auto !important;
-        min-width: fit-content !important;
-        padding: 0.46rem 1.05rem !important;
-        border-radius: 999px !important;
-        font-size: 0.82rem !important;
-        font-weight: 600 !important;
-        background: rgba(255, 255, 255, 0.9) !important;
-        border: 1px solid rgba(255, 255, 255, 1) !important;
-        box-shadow: 0 6px 18px rgba(29, 26, 24, 0.07), inset 0 1px 0 #FFFFFF !important;
-        color: var(--ink-primary) !important;
-    }}
-    .st-key-top_upload_pill button:hover {{
-        border-color: rgba(255, 74, 28, 0.42) !important;
-        box-shadow: 0 10px 22px rgba(255, 74, 28, 0.14) !important;
-        transform: translateY(-1px) !important;
-    }}
-    .st-key-top_upload_pill button:focus,
-    .st-key-top_upload_pill button:focus-visible {{
-        box-shadow: 0 6px 18px rgba(29, 26, 24, 0.07) !important;
-        outline: none !important;
-    }}
-
     /* Primary Ember Pill Button inside Dialogs */
     div[data-testid="stDialog"] button[kind="primary"] {{
         background: linear-gradient(135deg, #FF5526 0%, #FF784E 100%) !important;
@@ -427,32 +400,54 @@ st.markdown(
         color: #FFFFFF !important;
     }}
 
-    /* ── Glowing White Frosted Composer (Matches Reference Input) ────────── */
+    /* ── Minimal Aesthetic Frosted Message Box (With Built-in PDF Attach) ── */
     [data-testid="stChatInput"] {{
-        max-width: 720px;
+        max-width: 700px;
         margin: 0 auto !important;
-        padding: 0.35rem 0.45rem !important;
-        background: rgba(255, 255, 255, 0.94) !important;
-        backdrop-filter: blur(22px) !important;
-        border-radius: 24px !important;
-        border: 1.5px solid rgba(255, 138, 92, 0.32) !important;
+        padding: 0.3rem 0.5rem !important;
+        background: rgba(255, 255, 255, 0.92) !important;
+        backdrop-filter: blur(24px) saturate(150%) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+        border-radius: 26px !important;
+        border: 1px solid rgba(255, 128, 82, 0.28) !important;
         box-shadow:
-            0 16px 40px rgba(29, 26, 24, 0.08),
-            0 0 0 4px rgba(255, 120, 78, 0.09),
+            0 14px 36px rgba(29, 26, 24, 0.07),
+            0 0 0 4px rgba(255, 120, 78, 0.07),
+            inset 0 1px 0 #FFFFFF !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+    }}
+    [data-testid="stChatInput"]:focus-within {{
+        border-color: rgba(255, 74, 28, 0.5) !important;
+        box-shadow:
+            0 16px 40px rgba(255, 74, 28, 0.11),
+            0 0 0 4px rgba(255, 74, 28, 0.10),
             inset 0 1px 0 #FFFFFF !important;
     }}
     [data-testid="stChatInput"] > div {{ background: transparent !important; }}
     [data-testid="stChatInput"] textarea {{
         color: var(--ink-primary) !important;
         background: transparent !important;
-        font-size: 0.93rem !important;
+        font-size: 0.92rem !important;
+        padding-top: 0.55rem !important;
+        padding-bottom: 0.55rem !important;
     }}
-    [data-testid="stChatInput"] textarea::placeholder {{ color: #A19A92 !important; }}
-    [data-testid="stChatInputSubmitButton"] {{
-        background: linear-gradient(135deg, #FF5526, #FF7D54) !important;
+    [data-testid="stChatInput"] textarea::placeholder {{ color: #9F9890 !important; }}
+    [data-testid="stChatInput"] button[data-testid="stChatInputSubmitButton"] {{
+        background: linear-gradient(135deg, #FF5526, #FF7B50) !important;
         color: #FFFFFF !important;
-        border-radius: 999px !important;
-        box-shadow: 0 4px 12px rgba(255, 74, 28, 0.3) !important;
+        border-radius: 50% !important;
+        width: 36px !important;
+        height: 36px !important;
+        box-shadow: 0 4px 12px rgba(255, 74, 28, 0.28) !important;
+    }}
+    [data-testid="stChatInput"] button:not([data-testid="stChatInputSubmitButton"]) {{
+        color: var(--ink-secondary) !important;
+        border-radius: 50% !important;
+        transition: background 0.15s ease, color 0.15s ease !important;
+    }}
+    [data-testid="stChatInput"] button:not([data-testid="stChatInputSubmitButton"]):hover {{
+        background: rgba(255, 74, 28, 0.09) !important;
+        color: var(--ember-core) !important;
     }}
 
     /* ── Real Chatbot Message Bubbles ────────────────────────────────────── */
@@ -535,29 +530,29 @@ def render_sources(sources: list[dict]) -> None:
         )
 
 
-# ── Expandable Glassmorphism Sidebar (Clean Arrow Toggle, Zero Brand Clutter) ─
+# ── Expandable Glassmorphism Sidebar (Zero Hover Tooltips, Clean Spacing) ────
 with st.sidebar:
     expanded = st.session_state.sidebar_expanded
 
     arrow_icon = ":material/chevron_left:" if expanded else ":material/chevron_right:"
     arrow_label = "Collapse" if expanded else ""
-    if st.button(arrow_label, icon=arrow_icon, key="rail_toggle", help="Collapse sidebar" if expanded else "Expand sidebar"):
+    if st.button(arrow_label, icon=arrow_icon, key="rail_toggle"):
         st.session_state.sidebar_expanded = not expanded
         st.rerun()
 
     st.divider()
 
-    if st.button("New Chat" if expanded else "", icon=":material/edit_square:", key="rail_new", type="primary", help="New Chat"):
+    if st.button("New Chat" if expanded else "", icon=":material/edit_square:", key="rail_new", type="primary"):
         create_new_chat()
         st.rerun()
 
-    if st.button("Conversations" if expanded else "", icon=":material/forum:", key="rail_chats", help="Conversations"):
+    if st.button("Conversations" if expanded else "", icon=":material/forum:", key="rail_chats"):
         open_chats_dialog()
 
-    if st.button("Knowledge Base" if expanded else "", icon=":material/upload_file:", key="rail_pdf", help="Upload & Index PDFs"):
+    if st.button("Knowledge Base" if expanded else "", icon=":material/upload_file:", key="rail_pdf"):
         open_upload_dialog()
 
-    if st.button("System Status" if expanded else "", icon=":material/tune:", key="rail_status", help="System Status"):
+    if st.button("System Status" if expanded else "", icon=":material/tune:", key="rail_status"):
         open_status_dialog()
 
     if expanded:
@@ -586,18 +581,9 @@ with st.sidebar:
         )
     else:
         st.markdown(
-            f'<div class="rail-status" title="{status_text}"><span class="{dot_cls}"></span></div>',
+            f'<div class="rail-status"><span class="{dot_cls}"></span></div>',
             unsafe_allow_html=True,
         )
-
-
-# ── Top-Right Floating Pill (Sleek, Compact, Right-Aligned) ──────────────────
-_, top_right = st.columns([5.2, 1.8])
-with top_right:
-    doc_count = len(st.session_state.indexed_docs)
-    pill_label = f"Upload PDF ({doc_count})" if doc_count else "Upload PDF"
-    if st.button(pill_label, icon=":material/add:", key="top_upload_pill"):
-        open_upload_dialog()
 
 
 # ── Interactive Crystal-Glass 3D Ember Sphere + Mirror Floor Reflection ───────
@@ -1013,8 +999,43 @@ else:
                     render_sources(sources)
 
 
-# ── Chat Input Handling ───────────────────────────────────────────────────────
-typed_question = st.chat_input("Ask me anything about your documents…")
+# ── Minimal Message Box with Built-In PDF Attachment ──────────────────────────
+submission = st.chat_input(
+    "Ask me anything…",
+    accept_file=True,
+    file_type=["pdf"],
+)
+
+typed_question = None
+attached_files = []
+if submission is not None:
+    if isinstance(submission, str):
+        typed_question = submission.strip()
+    else:
+        typed_question = (submission.text or "").strip()
+        attached_files = list(submission.files or [])
+
+# Ingest any PDF attached directly inside the message box
+if attached_files:
+    for pdf_file in attached_files:
+        with st.spinner(f"Indexing {pdf_file.name}..."):
+            try:
+                resp = requests.post(
+                    f"{API}/ingest",
+                    files={"file": (pdf_file.name, pdf_file.getvalue(), "application/pdf")},
+                    timeout=120,
+                )
+                if resp.ok:
+                    chunks = resp.json()["chunks_indexed"]
+                    st.session_state.indexed_docs.append(
+                        {"name": pdf_file.name, "chunks": chunks}
+                    )
+                    st.toast(f"Indexed {chunks} chunks from {pdf_file.name}", icon="✅")
+                else:
+                    st.toast(f"Failed to index {pdf_file.name}: {resp.text}", icon="⚠️")
+            except requests.RequestException as exc:
+                st.toast(f"Backend unreachable: {exc}", icon="⚠️")
+
 question = typed_question or st.session_state.pending_question
 st.session_state.pending_question = None
 
@@ -1051,4 +1072,6 @@ if question:
             "time": datetime.now().strftime("%I:%M %p"),
         }
     )
+    st.rerun()
+elif attached_files:
     st.rerun()
