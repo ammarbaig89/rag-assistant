@@ -663,20 +663,8 @@ canvas.addEventListener('pointerup', releaseOrb);
 canvas.addEventListener('pointercancel', releaseOrb);
 
 function drawBlobPath(radius, t, squeezeAmt, tiltAngle) {
-  const points = 72;
   ctx.beginPath();
-  for (let i = 0; i <= points; i++) {
-    const a = (i / points) * Math.PI * 2;
-    // Organic multi-harmonic morphing blob waves
-    const w1 = Math.sin(a * 3 + t * 1.45) * (2.6 + squeezeAmt * 4.5);
-    const w2 = Math.cos(a * 4 - t * 1.9) * (1.8 + squeezeAmt * 3.0);
-    const w3 = Math.sin(a * 2 + t * 0.9 + tiltAngle) * (2.2 + squeezeAmt * 2.5);
-    const r = radius + w1 + w2 + w3;
-    const px = Math.cos(a) * r;
-    const py = Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.closePath();
 }
 
