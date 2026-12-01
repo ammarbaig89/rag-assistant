@@ -24,6 +24,8 @@ if "indexed_docs" not in st.session_state:
     st.session_state.indexed_docs = []
 if "pending_question" not in st.session_state:
     st.session_state.pending_question = None
+if "orb_mode" not in st.session_state:
+    st.session_state.orb_mode = "listening"
 
 
 def active_chat() -> dict:
@@ -214,15 +216,15 @@ st.markdown(
         background: #F59E0B;
     }}
 
-    /* ── Centerpiece 3D Animated Living Ember Orb (Zero-Scroll Hero) ─────── */
+    /* ── Centerpiece 3D Living Morphing Energy Orb (Listening / Thinking / Speaking) ── */
     .orb-stage {{
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 3.2rem 1rem 1.35rem 1rem;
+        padding: 2.3rem 1rem 1.1rem 1rem;
         text-align: center;
-        perspective: 1000px;
+        perspective: 1100px;
         animation: stageEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
     }}
 
@@ -231,116 +233,247 @@ st.markdown(
         to   {{ opacity: 1; transform: translateY(0) scale(1); }}
     }}
 
+    .orb-wrap {{
+        position: relative;
+        width: 210px;
+        height: 210px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform-style: preserve-3d;
+    }}
+
+    /* Expanding voice/energy aura rings behind the orb */
+    .orb-ring {{
+        position: absolute;
+        inset: 8px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 74, 28, 0.34);
+        opacity: 0;
+        pointer-events: none;
+        animation: ringPulse 4.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }}
+    .orb-ring.ring-2 {{
+        animation-delay: 2.1s;
+    }}
+
+    /* Outer frosted-glass morphing shell */
     .orb-shell {{
         position: relative;
-        width: 172px;
-        height: 172px;
+        width: 184px;
+        height: 184px;
+        padding: 10px;
         border-radius: 50%;
-        padding: 11px;
-        background: radial-gradient(circle at 35% 25%, #FFB199 0%, #FF6A45 48%, #FF3D00 100%);
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 118, 72, 0.42) 55%, rgba(255, 58, 16, 0.65));
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
         box-shadow:
-            0 22px 48px rgba(255, 74, 28, 0.28),
-            0 10px 22px rgba(29, 26, 24, 0.14),
-            inset 0 2px 10px rgba(255, 255, 255, 0.7),
-            inset 0 -5px 14px rgba(196, 38, 0, 0.42);
-        animation: orbFloat 5.6s ease-in-out infinite, orbHalo 4.2s ease-in-out infinite alternate;
-        transform-style: preserve-3d;
-        transition: transform 0.35s ease;
+            0 26px 56px rgba(255, 74, 28, 0.28),
+            0 10px 24px rgba(29, 26, 24, 0.14),
+            inset 0 2px 12px rgba(255, 255, 255, 0.85),
+            inset 0 -8px 18px rgba(196, 38, 0, 0.36);
+        animation: orbMorph 7.5s ease-in-out infinite, orbFloat 5.4s ease-in-out infinite;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
     }}
     .orb-shell:hover {{
-        transform: scale(1.05) rotateX(6deg) rotateY(-6deg);
+        transform: scale(1.06) rotateX(8deg) rotateY(-8deg);
     }}
+
+    /* Volumetric dark-obsidian glass chamber */
     .orb-core {{
         position: relative;
         width: 100%;
         height: 100%;
-        border-radius: 50%;
+        border-radius: inherit;
         overflow: hidden;
-        background: radial-gradient(circle at 50% 68%, #47393B 0%, #2C2224 55%, #1A1416 100%);
-        box-shadow: inset 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 -8px 18px rgba(255, 92, 42, 0.22);
+        background: radial-gradient(circle at 50% 72%, #3D2E30 0%, #241B1D 56%, #140F10 100%);
+        box-shadow:
+            inset 0 12px 26px rgba(0, 0, 0, 0.48),
+            inset 0 -10px 24px rgba(255, 96, 44, 0.28);
     }}
-    .orb-ember-layer {{
+
+    /* Rotating multi-hue energy plasma field */
+    .orb-plasma {{
         position: absolute;
-        top: -22%; left: -25%;
-        width: 150%; height: 82%;
-        background: radial-gradient(ellipse at 52% 88%, #FF8A3D 0%, #FF4500 42%, #D92600 80%, #9E1400 100%);
-        border-radius: 42% 58% 48% 52% / 54% 46% 58% 42%;
+        inset: -35%;
+        background: conic-gradient(
+            from 0deg,
+            #FF3D00 0deg,
+            #FF8A3D 75deg,
+            #FF2E63 145deg,
+            #2B1E22 225deg,
+            #FF5722 300deg,
+            #FF3D00 360deg
+        );
+        filter: blur(22px);
+        opacity: 0.92;
+        animation: plasmaSpin 9s linear infinite;
+    }}
+
+    /* 3 independent morphing liquid energy blobs inside */
+    .orb-blob {{
+        position: absolute;
+        border-radius: 44% 56% 52% 48% / 48% 42% 58% 52%;
+        filter: blur(11px);
+        mix-blend-mode: screen;
+    }}
+    .blob-1 {{
+        top: -16%; left: -12%;
+        width: 124%; height: 76%;
+        background: radial-gradient(circle at 50% 62%, #FFB36B 0%, #FF4D1A 52%, transparent 82%);
+        animation: blobDrift1 6.2s ease-in-out infinite alternate;
+    }}
+    .blob-2 {{
+        top: 8%; right: -18%;
+        width: 92%; height: 74%;
+        background: radial-gradient(circle at 48% 52%, rgba(255, 130, 82, 0.9) 0%, rgba(235, 36, 62, 0.65) 56%, transparent 82%);
+        animation: blobDrift2 7.8s ease-in-out infinite alternate;
+    }}
+    .blob-3 {{
+        bottom: -24%; left: -16%;
+        width: 132%; height: 70%;
+        mix-blend-mode: normal;
+        background: radial-gradient(ellipse at 50% 20%, rgba(74, 58, 62, 0.52) 0%, rgba(34, 24, 27, 0.94) 44%, #150F11 88%);
         filter: blur(5px);
-        animation: emberWave 6.5s ease-in-out infinite alternate;
+        animation: darkWave 6.8s ease-in-out infinite alternate;
     }}
-    .orb-ember-glow {{
-        position: absolute;
-        top: 6%; left: -15%;
-        width: 130%; height: 60%;
-        background: radial-gradient(ellipse at 50% 78%, rgba(255, 165, 92, 0.85) 0%, rgba(255, 72, 20, 0.65) 48%, transparent 78%);
-        border-radius: 55% 45% 52% 48% / 44% 56% 44% 56%;
-        filter: blur(7px);
-        animation: emberDrift 8.2s ease-in-out infinite alternate-reverse;
-    }}
-    .orb-dark-crest {{
-        position: absolute;
-        bottom: -26%; left: -20%;
-        width: 140%; height: 74%;
-        background: radial-gradient(ellipse at 50% 18%, rgba(92, 78, 82, 0.55) 0%, rgba(44, 34, 37, 0.94) 38%, #1C1517 85%);
-        border-radius: 48% 52% 44% 56% / 36% 42% 58% 64%;
-        filter: blur(4px);
-        animation: darkWave 7.4s ease-in-out infinite alternate;
-    }}
+
+    /* Frosted glass caustic reflection + lens highlight */
     .orb-glass-sheen {{
         position: absolute;
         inset: 0;
-        border-radius: 50%;
+        border-radius: inherit;
         background:
-            radial-gradient(circle at 32% 20%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.08) 26%, transparent 52%),
-            radial-gradient(circle at 50% 54%, rgba(255, 255, 255, 0.24) 0%, transparent 16%);
-    }}
-    .orb-shadow {{
-        width: 120px; height: 18px;
-        margin-top: 0.95rem;
-        border-radius: 50%;
-        background: radial-gradient(ellipse at center, rgba(29, 26, 24, 0.2) 0%, rgba(255, 74, 28, 0.09) 45%, transparent 75%);
-        filter: blur(4px);
-        animation: shadowBreathe 5.6s ease-in-out infinite;
+            radial-gradient(ellipse 46% 28% at 34% 20%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.1) 55%, transparent 100%),
+            radial-gradient(circle at 52% 56%, rgba(255, 255, 255, 0.24) 0%, transparent 18%),
+            radial-gradient(circle at 72% 82%, rgba(255, 160, 110, 0.22) 0%, transparent 34%);
+        pointer-events: none;
     }}
 
+    /* Floor ambient caustic reflection */
+    .orb-shadow {{
+        width: 132px; height: 20px;
+        margin-top: 0.75rem;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255, 74, 28, 0.24) 0%, rgba(29, 26, 24, 0.16) 46%, transparent 76%);
+        filter: blur(5px);
+        animation: shadowBreathe 5.4s ease-in-out infinite;
+    }}
+
+    /* ── Mode Variations: Thinking & Speaking ────────────────────────────── */
+    .orb-wrap.mode-thinking .orb-shell {{
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.75), rgba(255, 170, 51, 0.5) 52%, rgba(155, 58, 235, 0.65));
+        box-shadow:
+            0 24px 62px rgba(217, 70, 239, 0.28),
+            0 12px 28px rgba(255, 145, 0, 0.24),
+            inset 0 2px 14px rgba(255, 255, 255, 0.9);
+        animation: orbMorphFast 3.2s ease-in-out infinite, orbFloat 3.4s ease-in-out infinite;
+    }}
+    .orb-wrap.mode-thinking .orb-plasma {{
+        background: conic-gradient(
+            from 0deg,
+            #FF9F1C 0deg,
+            #FF4D6D 90deg,
+            #9B5DE5 180deg,
+            #26182B 260deg,
+            #FF9F1C 360deg
+        );
+        animation: plasmaSpin 3.4s linear infinite;
+    }}
+    .orb-wrap.mode-thinking .orb-ring {{
+        border-color: rgba(155, 93, 229, 0.45);
+        animation-duration: 2.2s;
+    }}
+    .orb-wrap.mode-thinking .orb-ring.ring-2 {{
+        animation-delay: 1.1s;
+    }}
+
+    .orb-wrap.mode-speaking .orb-shell {{
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(255, 130, 88, 0.58) 50%, rgba(255, 46, 99, 0.68));
+        box-shadow:
+            0 26px 68px rgba(255, 58, 92, 0.34),
+            0 12px 26px rgba(255, 120, 64, 0.24),
+            inset 0 2px 14px rgba(255, 255, 255, 0.92);
+        animation: orbSpeakPulse 1.8s ease-in-out infinite, orbMorph 4.5s ease-in-out infinite;
+    }}
+    .orb-wrap.mode-speaking .orb-plasma {{
+        background: conic-gradient(
+            from 0deg,
+            #FF5D3A 0deg,
+            #FFD166 85deg,
+            #FF2E63 175deg,
+            #FF8C61 270deg,
+            #FF5D3A 360deg
+        );
+        animation: plasmaSpin 4.8s linear infinite;
+    }}
+    .orb-wrap.mode-speaking .orb-ring {{
+        border-color: rgba(255, 74, 28, 0.5);
+        animation-duration: 1.8s;
+    }}
+    .orb-wrap.mode-speaking .orb-ring.ring-2 {{
+        animation-delay: 0.9s;
+    }}
+
+    @keyframes plasmaSpin {{
+        from {{ transform: rotate(0deg) scale(1.06); }}
+        to   {{ transform: rotate(360deg) scale(1.06); }}
+    }}
+    @keyframes orbMorph {{
+        0%, 100% {{ border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }}
+        33%      {{ border-radius: 53% 47% 51% 49% / 48% 52% 48% 52%; }}
+        66%      {{ border-radius: 48% 52% 47% 53% / 52% 48% 53% 47%; }}
+    }}
+    @keyframes orbMorphFast {{
+        0%, 100% {{ border-radius: 50% 50% 50% 50%; transform: scale(1); }}
+        25%      {{ border-radius: 56% 44% 53% 47% / 46% 54% 46% 54%; transform: scale(1.035); }}
+        50%      {{ border-radius: 45% 55% 46% 54% / 55% 45% 54% 46%; transform: scale(0.985); }}
+        75%      {{ border-radius: 53% 47% 56% 44% / 48% 52% 45% 55%; transform: scale(1.03); }}
+    }}
+    @keyframes orbSpeakPulse {{
+        0%, 100% {{ transform: scale(1); }}
+        30%      {{ transform: scale(1.055); }}
+        60%      {{ transform: scale(0.98); }}
+        80%      {{ transform: scale(1.03); }}
+    }}
+    @keyframes ringPulse {{
+        0%   {{ transform: scale(0.9); opacity: 0.65; }}
+        100% {{ transform: scale(1.36); opacity: 0; }}
+    }}
     @keyframes orbFloat {{
-        0%, 100% {{ transform: translateY(0px) rotate(0deg); }}
-        50%      {{ transform: translateY(-9px) rotate(1.5deg); }}
+        0%, 100% {{ transform: translateY(0px); }}
+        50%      {{ transform: translateY(-9px); }}
     }}
     @keyframes shadowBreathe {{
         0%, 100% {{ transform: scale(1); opacity: 0.9; }}
-        50%      {{ transform: scale(0.84); opacity: 0.55; }}
+        50%      {{ transform: scale(0.84); opacity: 0.52; }}
     }}
-    @keyframes orbHalo {{
-        0%   {{ box-shadow: 0 20px 44px rgba(255, 74, 28, 0.24), 0 10px 22px rgba(29, 26, 24, 0.14), inset 0 2px 10px rgba(255, 255, 255, 0.68); }}
-        100% {{ box-shadow: 0 26px 60px rgba(255, 74, 28, 0.38), 0 12px 26px rgba(29, 26, 24, 0.16), inset 0 2px 14px rgba(255, 255, 255, 0.78); }}
+    @keyframes blobDrift1 {{
+        0%   {{ transform: translate(0px, 0px) rotate(-6deg) scale(1); }}
+        50%  {{ transform: translate(12px, 9px) rotate(12deg) scale(1.08); }}
+        100% {{ transform: translate(-8px, -4px) rotate(-10deg) scale(0.96); }}
     }}
-    @keyframes emberWave {{
-        0%   {{ transform: translateY(0px) rotate(-4deg) scale(1); border-radius: 42% 58% 48% 52% / 54% 46% 58% 42%; }}
-        50%  {{ transform: translateY(7px) rotate(5deg) scale(1.05); border-radius: 54% 46% 58% 42% / 44% 56% 48% 52%; }}
-        100% {{ transform: translateY(-4px) rotate(-2deg) scale(0.98); border-radius: 46% 54% 42% 58% / 58% 42% 54% 46%; }}
-    }}
-    @keyframes emberDrift {{
-        0%   {{ transform: translateX(-7px) translateY(2px) scale(1); }}
-        50%  {{ transform: translateX(9px) translateY(8px) scale(1.08); }}
-        100% {{ transform: translateX(-4px) translateY(-3px) scale(0.96); }}
+    @keyframes blobDrift2 {{
+        0%   {{ transform: translate(0px, 0px) rotate(8deg) scale(1); }}
+        50%  {{ transform: translate(-14px, 10px) rotate(-12deg) scale(1.1); }}
+        100% {{ transform: translate(8px, -6px) rotate(6deg) scale(0.95); }}
     }}
     @keyframes darkWave {{
         0%   {{ transform: translateY(0px) rotate(3deg) scale(1); }}
-        50%  {{ transform: translateY(-6px) rotate(-4deg) scale(1.04); }}
+        50%  {{ transform: translateY(-7px) rotate(-4deg) scale(1.04); }}
         100% {{ transform: translateY(4px) rotate(2deg) scale(0.99); }}
     }}
 
     .orb-title {{
-        margin-top: 0.75rem;
-        font-size: 1.55rem;
+        margin-top: 0.55rem;
+        font-size: 1.5rem;
         font-weight: 700;
         letter-spacing: -0.025em;
         color: var(--ink-primary);
     }}
     .orb-sub {{
-        margin-top: 0.3rem;
-        font-size: 0.92rem;
+        margin-top: 0.25rem;
+        font-size: 0.9rem;
         color: var(--ink-secondary);
         max-width: 440px;
     }}
@@ -635,26 +768,53 @@ with st.sidebar:
 current_chat = active_chat()
 
 if not current_chat["messages"]:
+    mode = st.session_state.orb_mode
+    mode_copy = {
+        "listening": ("Listening…", "Ask anything — every answer is verified and grounded in your uploaded PDFs."),
+        "thinking": ("Thinking…", "Retrieving chunks, grading relevance, and refining your query in LangGraph."),
+        "speaking": ("Speaking…", "Streaming a grounded response with verified filename and page citations."),
+    }
+    heading, subtitle = mode_copy[mode]
+
     st.markdown(
-        """
+        f"""
         <div class="orb-stage">
-            <div class="orb-shell">
-                <div class="orb-core">
-                    <div class="orb-ember-layer"></div>
-                    <div class="orb-ember-glow"></div>
-                    <div class="orb-dark-crest"></div>
-                    <div class="orb-glass-sheen"></div>
+            <div class="orb-wrap mode-{mode}">
+                <div class="orb-ring"></div>
+                <div class="orb-ring ring-2"></div>
+                <div class="orb-shell">
+                    <div class="orb-core">
+                        <div class="orb-plasma"></div>
+                        <div class="orb-blob blob-1"></div>
+                        <div class="orb-blob blob-2"></div>
+                        <div class="orb-blob blob-3"></div>
+                        <div class="orb-glass-sheen"></div>
+                    </div>
                 </div>
             </div>
             <div class="orb-shadow"></div>
-            <div class="orb-title">How can I help with your documents?</div>
-            <div class="orb-sub">
-                Ask a question below — every answer is verified and grounded in your uploaded PDFs.
-            </div>
+            <div class="orb-title">{heading}</div>
+            <div class="orb-sub">{subtitle}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+    _, m1, m2, m3, _ = st.columns([1.4, 1, 1, 1, 1.4])
+    with m1:
+        if st.button("● Listening", type="primary" if mode == "listening" else "secondary", use_container_width=True):
+            st.session_state.orb_mode = "listening"
+            st.rerun()
+    with m2:
+        if st.button("✦ Thinking", type="primary" if mode == "thinking" else "secondary", use_container_width=True):
+            st.session_state.orb_mode = "thinking"
+            st.rerun()
+    with m3:
+        if st.button("◉ Speaking", type="primary" if mode == "speaking" else "secondary", use_container_width=True):
+            st.session_state.orb_mode = "speaking"
+            st.rerun()
+
+    st.markdown("<div style='height: 0.7rem;'></div>", unsafe_allow_html=True)
 
     c1, c2, c3 = st.columns(3)
     with c1:
