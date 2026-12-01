@@ -759,20 +759,23 @@ function animate(now) {
   ctx.fill();
   ctx.restore();
 
+  // Draw mirror reflection on transparent canvas, then erase bottom smoothly with destination-out (zero box seam!)
   ctx.save();
   const reflectY = cy + BASE_R * 2 + 8 - floatY * 0.45;
   ctx.translate(x, reflectY);
   ctx.scale(sx, -sy);
-  drawCrystalSphere(t, 0.24);
+  drawCrystalSphere(t, 0.28);
   ctx.restore();
 
-  const fadeMask = ctx.createLinearGradient(0, cy + BASE_R + 4, 0, H);
-  fadeMask.addColorStop(0, 'rgba(236, 236, 229, 0.12)');
-  fadeMask.addColorStop(0.45, 'rgba(233, 233, 226, 0.72)');
-  fadeMask.addColorStop(0.85, 'rgba(230, 231, 223, 0.98)');
-  fadeMask.addColorStop(1, 'rgba(229, 230, 222, 1)');
-  ctx.fillStyle = fadeMask;
-  ctx.fillRect(0, cy + BASE_R + 4, W, H - (cy + BASE_R + 4));
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  const eraseGrad = ctx.createLinearGradient(0, cy + BASE_R + 2, 0, H - 8);
+  eraseGrad.addColorStop(0, 'rgba(0, 0, 0, 0.10)');
+  eraseGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.78)');
+  eraseGrad.addColorStop(1, 'rgba(0, 0, 0, 1)');
+  ctx.fillStyle = eraseGrad;
+  ctx.fillRect(0, cy + BASE_R + 2, W, H - (cy + BASE_R + 2));
+  ctx.restore();
 
   for (let i = shockwaves.length - 1; i >= 0; i--) {
     const sw = shockwaves[i];
