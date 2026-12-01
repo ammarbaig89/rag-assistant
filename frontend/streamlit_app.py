@@ -8,7 +8,7 @@ import streamlit.components.v1 as components
 API = "http://127.0.0.1:8000"
 
 st.set_page_config(
-    page_title="Ember RAG · AI Document Assistant",
+    page_title="RAG Assistant",
     page_icon="🟠",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -172,11 +172,15 @@ st.markdown(
         z-index: 0;
     }}
 
-    /* Hide Streamlit default chrome & bottom dark container */
+    /* Hide Streamlit default chrome & redundant native sidebar close button */
     #MainMenu, footer {{ visibility: hidden; display: none; }}
     header[data-testid="stHeader"] {{
         background: transparent !important;
-        height: 2.2rem !important;
+        height: 1.4rem !important;
+    }}
+    [data-testid="stSidebarCollapseButton"],
+    [data-testid="stSidebarHeader"] {{
+        display: none !important;
     }}
     [data-testid="stBottom"],
     [data-testid="stBottom"] > div,
@@ -205,98 +209,86 @@ st.markdown(
 
     /* ── True Glassmorphism Expandable Sidebar ───────────────────────────── */
     section[data-testid="stSidebar"] {{
-        width: {'264px' if st.session_state.sidebar_expanded else '78px'} !important;
-        min-width: {'264px' if st.session_state.sidebar_expanded else '78px'} !important;
-        max-width: {'264px' if st.session_state.sidebar_expanded else '78px'} !important;
+        width: {'256px' if st.session_state.sidebar_expanded else '74px'} !important;
+        min-width: {'256px' if st.session_state.sidebar_expanded else '74px'} !important;
+        max-width: {'256px' if st.session_state.sidebar_expanded else '74px'} !important;
         background: linear-gradient(
             180deg,
-            rgba(255, 255, 255, 0.56) 0%,
-            rgba(248, 247, 242, 0.44) 55%,
-            rgba(255, 246, 241, 0.50) 100%
+            rgba(255, 255, 255, 0.58) 0%,
+            rgba(248, 247, 242, 0.46) 55%,
+            rgba(255, 246, 241, 0.52) 100%
         ) !important;
         backdrop-filter: blur(26px) saturate(165%) !important;
         -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.85) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.88) !important;
         box-shadow:
-            10px 0 36px rgba(29, 26, 24, 0.06),
+            10px 0 36px rgba(29, 26, 24, 0.05),
             inset -1px 0 0 rgba(255, 255, 255, 0.65) !important;
-        transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.26s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
     section[data-testid="stSidebar"] > div:first-child {{
-        padding: {'1.15rem 1rem' if st.session_state.sidebar_expanded else '1.15rem 0.65rem'} !important;
+        padding: {'1.25rem 0.95rem' if st.session_state.sidebar_expanded else '1.25rem 0.5rem'} !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
+        padding: 0 !important;
     }}
     section[data-testid="stSidebar"] .stVerticalBlock {{
-        gap: 0.5rem !important;
+        gap: 0.55rem !important;
         align-items: {'stretch' if st.session_state.sidebar_expanded else 'center'} !important;
+    }}
+    section[data-testid="stSidebar"] .stElementContainer {{
+        display: flex !important;
+        justify-content: {'stretch' if st.session_state.sidebar_expanded else 'center'} !important;
+        width: {'100%' if st.session_state.sidebar_expanded else 'auto'} !important;
     }}
     section[data-testid="stSidebar"] hr {{
         border-color: rgba(29, 26, 24, 0.08) !important;
-        margin: 0.65rem 0 !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '34px'} !important;
+        margin: 0.55rem auto !important;
     }}
 
-    /* Minimalist Monochrome Glass Brand Header (No orange sphere) */
-    .rail-header {{
-        display: flex;
-        align-items: center;
-        justify-content: {'flex-start' if st.session_state.sidebar_expanded else 'center'};
-        gap: 0.65rem;
-        margin-bottom: 1.25rem;
-        padding: 0.15rem 0.2rem;
-    }}
-    .rail-mark {{
-        width: 34px; height: 34px;
-        border-radius: 12px;
-        display: flex; align-items: center; justify-content: center;
-        background: rgba(255, 255, 255, 0.78);
-        border: 1px solid rgba(255, 255, 255, 0.96);
-        box-shadow: 0 6px 16px rgba(29, 26, 24, 0.07), inset 0 1px 0 #FFFFFF;
-        flex-shrink: 0;
-    }}
-    .rail-brand-text {{
-        font-weight: 700;
-        font-size: 0.98rem;
-        letter-spacing: -0.02em;
-        color: var(--ink-primary);
-    }}
     .rail-section-title {{
         font-size: 0.68rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.09em;
         color: var(--ink-secondary);
-        margin: 0.4rem 0 0.2rem 0.25rem;
+        margin: 0.35rem 0 0.15rem 0.2rem;
     }}
 
-    /* Glassmorphic Vector-Icon Sidebar Buttons */
+    /* Glassmorphic Vector-Icon Sidebar Buttons (Precision Aligned) */
+    section[data-testid="stSidebar"] .stButton {{
+        width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
+    }}
     section[data-testid="stSidebar"] .stButton > button {{
         width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
         height: 44px !important;
         min-height: 44px !important;
         padding: {'0 0.9rem' if st.session_state.sidebar_expanded else '0'} !important;
-        border-radius: {'14px' if st.session_state.sidebar_expanded else '14px'} !important;
+        border-radius: 13px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: {'flex-start' if st.session_state.sidebar_expanded else 'center'} !important;
         gap: 0.65rem !important;
-        font-size: 0.86rem !important;
+        font-size: 0.85rem !important;
         font-weight: 500 !important;
-        background: rgba(255, 255, 255, 0.36) !important;
+        background: rgba(255, 255, 255, 0.48) !important;
         backdrop-filter: blur(12px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.62) !important;
-        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+        border: 1px solid rgba(255, 255, 255, 0.78) !important;
+        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
         color: var(--ink-primary) !important;
         transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
     section[data-testid="stSidebar"] .stButton > button:hover {{
-        background: rgba(255, 255, 255, 0.85) !important;
-        border-color: rgba(255, 74, 28, 0.32) !important;
-        box-shadow: 0 8px 18px rgba(255, 74, 28, 0.11), inset 0 1px 0 #FFFFFF !important;
+        background: rgba(255, 255, 255, 0.92) !important;
+        border-color: rgba(255, 74, 28, 0.35) !important;
+        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.12), inset 0 1px 0 #FFFFFF !important;
         transform: translateY(-1px) !important;
     }}
     section[data-testid="stSidebar"] button[kind="primary"] {{
-        background: linear-gradient(135deg, rgba(255, 92, 42, 0.18), rgba(255, 148, 102, 0.22)) !important;
-        border: 1px solid rgba(255, 74, 28, 0.32) !important;
-        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+        background: linear-gradient(135deg, rgba(255, 92, 42, 0.18), rgba(255, 148, 102, 0.24)) !important;
+        border: 1px solid rgba(255, 74, 28, 0.34) !important;
+        box-shadow: 0 5px 14px rgba(255, 74, 28, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
         color: #C2330C !important;
         font-weight: 600 !important;
     }}
@@ -304,29 +296,33 @@ st.markdown(
         color: #C2330C !important;
     }}
 
+    /* Matching 44x44 / Full-Width Glass Status Tile */
     .rail-status {{
+        width: {'100%' if st.session_state.sidebar_expanded else '44px'};
+        height: 44px;
+        margin: 0 auto;
         display: flex;
         align-items: center;
         justify-content: {'space-between' if st.session_state.sidebar_expanded else 'center'};
-        padding: {'0.52rem 0.78rem' if st.session_state.sidebar_expanded else '0.52rem 0'};
+        padding: {'0 0.85rem' if st.session_state.sidebar_expanded else '0'};
         border-radius: 13px;
-        background: rgba(255, 255, 255, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.56);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.04), inset 0 1px 0 #FFFFFF;
         font-size: 0.76rem;
         color: var(--ink-secondary);
-        margin-top: 0.5rem;
     }}
     .rail-status-left {{
         display: inline-flex; align-items: center; gap: 0.45rem;
         font-weight: 600; color: var(--ink-primary);
     }}
     .dot-live {{
-        width: 8px; height: 8px; border-radius: 50%;
+        width: 9px; height: 9px; border-radius: 50%;
         background: #10B981;
         box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
     }}
     .dot-off {{
-        width: 8px; height: 8px; border-radius: 50%;
+        width: 9px; height: 9px; border-radius: 50%;
         background: #F59E0B;
         box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
     }}
@@ -494,28 +490,13 @@ def render_sources(sources: list[dict]) -> None:
         )
 
 
-# ── Expandable Glassmorphism Sidebar with Crisp Vector Material Icons ─────────
+# ── Expandable Glassmorphism Sidebar (Clean Arrow Toggle, Zero Brand Clutter) ─
 with st.sidebar:
     expanded = st.session_state.sidebar_expanded
-    brand_title_html = '<span class="rail-brand-text">Ember RAG</span>' if expanded else ""
-    st.markdown(
-        f"""
-        <div class="rail-header">
-            <div class="rail-mark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D1A18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3a9 9 0 1 0 9 9" />
-                    <circle cx="12" cy="12" r="3" />
-                </svg>
-            </div>
-            {brand_title_html}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
-    toggle_icon = ":material/left_panel_close:" if expanded else ":material/left_panel_open:"
-    toggle_label = "Collapse" if expanded else ""
-    if st.button(toggle_label, icon=toggle_icon, key="rail_toggle", help="Expand / Collapse Sidebar"):
+    arrow_icon = ":material/chevron_left:" if expanded else ":material/chevron_right:"
+    arrow_label = "Collapse" if expanded else ""
+    if st.button(arrow_label, icon=arrow_icon, key="rail_toggle", help="Collapse sidebar" if expanded else "Expand sidebar"):
         st.session_state.sidebar_expanded = not expanded
         st.rerun()
 
