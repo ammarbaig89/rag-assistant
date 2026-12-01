@@ -207,88 +207,103 @@ st.markdown(
         border: none !important;
     }}
 
-    /* ── True Glassmorphism Expandable Sidebar ───────────────────────────── */
+    /* ── Professional Expandable Glassmorphism Sidebar ───────────────────── */
     section[data-testid="stSidebar"] {{
-        width: {'256px' if st.session_state.sidebar_expanded else '74px'} !important;
-        min-width: {'256px' if st.session_state.sidebar_expanded else '74px'} !important;
-        max-width: {'256px' if st.session_state.sidebar_expanded else '74px'} !important;
+        width: {'248px' if st.session_state.sidebar_expanded else '72px'} !important;
+        min-width: {'248px' if st.session_state.sidebar_expanded else '72px'} !important;
+        max-width: {'248px' if st.session_state.sidebar_expanded else '72px'} !important;
         background: linear-gradient(
             180deg,
-            rgba(255, 255, 255, 0.58) 0%,
-            rgba(248, 247, 242, 0.46) 55%,
-            rgba(255, 246, 241, 0.52) 100%
+            rgba(255, 255, 255, 0.64) 0%,
+            rgba(249, 248, 244, 0.52) 55%,
+            rgba(255, 247, 242, 0.58) 100%
         ) !important;
-        backdrop-filter: blur(26px) saturate(165%) !important;
-        -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.88) !important;
+        backdrop-filter: blur(28px) saturate(165%) !important;
+        -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.9) !important;
         box-shadow:
-            10px 0 36px rgba(29, 26, 24, 0.05),
-            inset -1px 0 0 rgba(255, 255, 255, 0.65) !important;
-        transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.26s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            8px 0 32px rgba(29, 26, 24, 0.045),
+            inset -1px 0 0 rgba(255, 255, 255, 0.7) !important;
+        transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.24s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }}
     section[data-testid="stSidebar"] > div:first-child {{
-        padding: {'1.25rem 0.95rem' if st.session_state.sidebar_expanded else '1.25rem 0.5rem'} !important;
+        padding: {'1.15rem 0.85rem' if st.session_state.sidebar_expanded else '1.15rem 0.5rem'} !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
         padding: 0 !important;
     }}
     section[data-testid="stSidebar"] .stVerticalBlock {{
-        gap: 0.55rem !important;
+        gap: 0.38rem !important;
         align-items: {'stretch' if st.session_state.sidebar_expanded else 'center'} !important;
     }}
     section[data-testid="stSidebar"] .stElementContainer {{
-        display: flex !important;
-        justify-content: {'stretch' if st.session_state.sidebar_expanded else 'center'} !important;
-        width: {'100%' if st.session_state.sidebar_expanded else 'auto'} !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
+        display: block !important;
     }}
     section[data-testid="stSidebar"] hr {{
-        border-color: rgba(29, 26, 24, 0.08) !important;
-        width: {'100%' if st.session_state.sidebar_expanded else '34px'} !important;
+        border-color: rgba(29, 26, 24, 0.07) !important;
+        width: {'100%' if st.session_state.sidebar_expanded else '32px'} !important;
         margin: 0.55rem auto !important;
     }}
 
     .rail-section-title {{
-        font-size: 0.68rem;
+        display: block;
+        font-size: 0.67rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.09em;
+        letter-spacing: 0.1em;
         color: var(--ink-secondary);
-        margin: 0.35rem 0 0.15rem 0.2rem;
+        padding: 0.35rem 0.5rem 0.2rem 0.5rem;
+        margin: 0;
+        line-height: 1.4;
     }}
 
-    /* Glassmorphic Vector-Icon Sidebar Buttons (Precision Aligned) */
+    /* Clean Professional Nav Items (Left-Aligned Expanded / 44px Tile Collapsed) */
     section[data-testid="stSidebar"] .stButton {{
         width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
     }}
     section[data-testid="stSidebar"] .stButton > button {{
         width: {'100%' if st.session_state.sidebar_expanded else '44px'} !important;
-        height: 44px !important;
-        min-height: 44px !important;
-        padding: {'0 0.9rem' if st.session_state.sidebar_expanded else '0'} !important;
-        border-radius: 13px !important;
+        height: {'40px' if st.session_state.sidebar_expanded else '44px'} !important;
+        min-height: {'40px' if st.session_state.sidebar_expanded else '44px'} !important;
+        padding: {'0 0.78rem' if st.session_state.sidebar_expanded else '0'} !important;
+        border-radius: 12px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: {'flex-start' if st.session_state.sidebar_expanded else 'center'} !important;
-        gap: 0.65rem !important;
-        font-size: 0.85rem !important;
+        gap: 0.6rem !important;
+        font-size: 0.84rem !important;
         font-weight: 500 !important;
-        background: rgba(255, 255, 255, 0.48) !important;
-        backdrop-filter: blur(12px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.78) !important;
-        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+        background: {'transparent' if st.session_state.sidebar_expanded else 'rgba(255, 255, 255, 0.52)'} !important;
+        border: 1px solid {'transparent' if st.session_state.sidebar_expanded else 'rgba(255, 255, 255, 0.82)'} !important;
+        box-shadow: {'none' if st.session_state.sidebar_expanded else '0 2px 8px rgba(29, 26, 24, 0.04)'} !important;
         color: var(--ink-primary) !important;
-        transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease !important;
+        outline: none !important;
+    }}
+    section[data-testid="stSidebar"] .stButton > button > div {{
+        display: flex !important;
+        align-items: center !important;
+        justify-content: {'flex-start' if st.session_state.sidebar_expanded else 'center'} !important;
+        width: {'100%' if st.session_state.sidebar_expanded else 'auto'} !important;
+        text-align: left !important;
     }}
     section[data-testid="stSidebar"] .stButton > button:hover {{
-        background: rgba(255, 255, 255, 0.92) !important;
-        border-color: rgba(255, 74, 28, 0.35) !important;
-        box-shadow: 0 6px 16px rgba(255, 74, 28, 0.12), inset 0 1px 0 #FFFFFF !important;
-        transform: translateY(-1px) !important;
+        background: rgba(255, 255, 255, 0.82) !important;
+        border-color: rgba(29, 26, 24, 0.08) !important;
+        box-shadow: 0 4px 12px rgba(29, 26, 24, 0.05) !important;
+        transform: none !important;
+    }}
+    section[data-testid="stSidebar"] .stButton > button:focus,
+    section[data-testid="stSidebar"] .stButton > button:focus-visible {{
+        box-shadow: none !important;
+        outline: none !important;
+        border-color: rgba(255, 74, 28, 0.28) !important;
     }}
     section[data-testid="stSidebar"] button[kind="primary"] {{
-        background: linear-gradient(135deg, rgba(255, 92, 42, 0.18), rgba(255, 148, 102, 0.24)) !important;
-        border: 1px solid rgba(255, 74, 28, 0.34) !important;
-        box-shadow: 0 5px 14px rgba(255, 74, 28, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+        background: linear-gradient(135deg, rgba(255, 92, 42, 0.14), rgba(255, 148, 102, 0.20)) !important;
+        border: 1px solid rgba(255, 74, 28, 0.26) !important;
+        box-shadow: 0 3px 10px rgba(255, 74, 28, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
         color: #C2330C !important;
         font-weight: 600 !important;
     }}
@@ -296,35 +311,37 @@ st.markdown(
         color: #C2330C !important;
     }}
 
-    /* Matching 44x44 / Full-Width Glass Status Tile */
+    /* Full-Width Expanded / 44px Collapsed Glass Status Footer */
     .rail-status {{
         width: {'100%' if st.session_state.sidebar_expanded else '44px'};
-        height: 44px;
+        height: 40px;
         margin: 0 auto;
         display: flex;
         align-items: center;
         justify-content: {'space-between' if st.session_state.sidebar_expanded else 'center'};
-        padding: {'0 0.85rem' if st.session_state.sidebar_expanded else '0'};
-        border-radius: 13px;
-        background: rgba(255, 255, 255, 0.56);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.04), inset 0 1px 0 #FFFFFF;
+        gap: 0.5rem;
+        padding: {'0 0.78rem' if st.session_state.sidebar_expanded else '0'};
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.68);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        box-shadow: 0 2px 8px rgba(29, 26, 24, 0.04);
         font-size: 0.76rem;
         color: var(--ink-secondary);
+        white-space: nowrap;
     }}
     .rail-status-left {{
         display: inline-flex; align-items: center; gap: 0.45rem;
         font-weight: 600; color: var(--ink-primary);
     }}
     .dot-live {{
-        width: 9px; height: 9px; border-radius: 50%;
+        width: 8px; height: 8px; border-radius: 50%;
         background: #10B981;
-        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
     }}
     .dot-off {{
-        width: 9px; height: 9px; border-radius: 50%;
+        width: 8px; height: 8px; border-radius: 50%;
         background: #F59E0B;
-        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
     }}
 
     /* ── Editorial Two-Tone Headline ABOVE the Sphere ────────────────────── */
@@ -369,6 +386,34 @@ st.markdown(
     }}
     .stButton > button:active:not(:disabled) {{
         transform: translateY(1px) !important;
+    }}
+
+    /* Sleek Top-Right Upload PDF Action Pill */
+    .st-key-top_upload_pill {{
+        display: flex !important;
+        justify-content: flex-end !important;
+    }}
+    .st-key-top_upload_pill button {{
+        width: auto !important;
+        min-width: fit-content !important;
+        padding: 0.46rem 1.05rem !important;
+        border-radius: 999px !important;
+        font-size: 0.82rem !important;
+        font-weight: 600 !important;
+        background: rgba(255, 255, 255, 0.9) !important;
+        border: 1px solid rgba(255, 255, 255, 1) !important;
+        box-shadow: 0 6px 18px rgba(29, 26, 24, 0.07), inset 0 1px 0 #FFFFFF !important;
+        color: var(--ink-primary) !important;
+    }}
+    .st-key-top_upload_pill button:hover {{
+        border-color: rgba(255, 74, 28, 0.42) !important;
+        box-shadow: 0 10px 22px rgba(255, 74, 28, 0.14) !important;
+        transform: translateY(-1px) !important;
+    }}
+    .st-key-top_upload_pill button:focus,
+    .st-key-top_upload_pill button:focus-visible {{
+        box-shadow: 0 6px 18px rgba(29, 26, 24, 0.07) !important;
+        outline: none !important;
     }}
 
     /* Primary Ember Pill Button inside Dialogs */
@@ -546,12 +591,12 @@ with st.sidebar:
         )
 
 
-# ── Top-Right Floating Pill (Matches Reference "+ Connect Wallet" Pill) ──────
-_, top_right = st.columns([5.2, 1.5])
+# ── Top-Right Floating Pill (Sleek, Compact, Right-Aligned) ──────────────────
+_, top_right = st.columns([5.2, 1.8])
 with top_right:
     doc_count = len(st.session_state.indexed_docs)
-    pill_label = f"＋ Upload PDF ({doc_count})" if doc_count else "＋ Upload PDF"
-    if st.button(pill_label, key="top_upload_pill", use_container_width=True):
+    pill_label = f"Upload PDF ({doc_count})" if doc_count else "Upload PDF"
+    if st.button(pill_label, icon=":material/add:", key="top_upload_pill"):
         open_upload_dialog()
 
 
