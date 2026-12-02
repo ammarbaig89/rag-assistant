@@ -1,7 +1,9 @@
+import json
 import logging
 from pathlib import Path
 from uuid import uuid4
 from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi.responses import StreamingResponse
 
 from backend.api.schemas import (
     ChatRequest,
@@ -14,7 +16,7 @@ from backend.ingestion.pdf_loader import (
     list_indexed_documents,
     delete_document_by_source,
 )
-from backend.rag.graph import ask
+from backend.rag.graph import ask, stream_ask
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -82,3 +84,29 @@ def chat(request: ChatRequest):
     except Exception as exc:
         logger.exception("Chat request failed")
         raise HTTPException(500, f"Chat failed: {exc}")
+
+
+@router.post("/chat/stream")
+def chat_stream(request: ChatRequest):
+    """Server-Sent Events (SSE) endpoint streaming status, sources, and answer tokens live."""
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(400, "Question cannot be empty.")
+
+    def event_generator():
+        try:
+            for event in stream_ask(question):
+                yield f"data: {json.dumps(event)}\n\n"
+        except Exception as exc:
+            logger.exception("Streaming chat failed")
+            yield f"data: {json.dumps({'type': 'error', 'message': str(exc)})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

@@ -1,4 +1,5 @@
 import html
+import json
 import re
 from datetime import datetime
 from uuid import uuid4
@@ -516,6 +517,24 @@ st.markdown(
         display: flex; align-items: flex-start; gap: 0.75rem;
         margin: 0.95rem 0 0.35rem 0;
         animation: fadeUp 0.3s ease-out both;
+    }}
+    .stream-cursor {{
+        display: inline-block;
+        width: 8px; height: 15px;
+        margin-left: 3px;
+        vertical-align: middle;
+        border-radius: 2px;
+        background: var(--ember-core);
+        animation: blinkCursor 0.8s ease-in-out infinite;
+    }}
+    @keyframes blinkCursor {{
+        0%, 100% {{ opacity: 1; }}
+        50%      {{ opacity: 0.15; }}
+    }}
+    .stream-status {{
+        color: var(--ink-secondary);
+        font-size: 0.88rem;
+        font-style: italic;
     }}
     .bot-avatar {{
         flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; margin-top: 2px;
@@ -1129,25 +1148,77 @@ if question:
         {"role": "user", "content": question, "time": now_str}
     )
 
-    with st.spinner("Thinking & verifying sources..."):
-        sources = []
-        try:
-            r = requests.post(
-                f"{API}/chat", json={"question": question}, timeout=120
-            )
-            if r.ok:
-                data = r.json()
-                answer = data["answer"]
-                sources = data.get("sources", [])
-            else:
-                answer = f"Request failed: {r.text}"
-        except requests.RequestException as exc:
-            answer = f"Could not reach FastAPI backend at {API}: {exc}"
+    # Render user message immediately & stream assistant reply live via SSE
+    safe_q = html.escape(question).replace("\n", "<br>")
+    st.markdown(
+        f"""
+        <div class="msg-row-user">
+            <div class="bubble-user">
+                {safe_q}
+                <div class="msg-time">{now_str}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
+    live_slot = st.empty()
+
+    def render_live_bubble(body_html: str) -> None:
+        live_slot.markdown(
+            f"""
+            <div class="msg-row-bot">
+                <div class="bot-avatar"></div>
+                <div class="bubble-bot">{body_html}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    render_live_bubble('<span class="stream-status">Connecting…</span><span class="stream-cursor"></span>')
+
+    answer_parts: list[str] = []
+    sources: list[dict] = []
+
+    try:
+        with requests.post(
+            f"{API}/chat/stream",
+            json={"question": question},
+            stream=True,
+            timeout=120,
+        ) as resp:
+            if not resp.ok:
+                answer_parts.append(f"Request failed: {resp.text}")
+            else:
+                for raw_line in resp.iter_lines(decode_unicode=True):
+                    if not raw_line or not raw_line.startswith("data: "):
+                        continue
+                    event = json.loads(raw_line[6:])
+                    etype = event.get("type")
+                    if etype == "status":
+                        msg = html.escape(event.get("message", "Thinking…"))
+                        render_live_bubble(
+                            f'<span class="stream-status">{msg}</span><span class="stream-cursor"></span>'
+                        )
+                    elif etype == "sources":
+                        sources = event.get("sources", [])
+                    elif etype == "token":
+                        answer_parts.append(event.get("text", ""))
+                        rendered = format_markdown_html("".join(answer_parts))
+                        render_live_bubble(f'{rendered}<span class="stream-cursor"></span>')
+                    elif etype == "error":
+                        answer_parts.append(f"Error: {event.get('message', 'Unknown error')}")
+                        break
+                    elif etype == "done":
+                        break
+    except requests.RequestException as exc:
+        answer_parts.append(f"Could not reach FastAPI backend at {API}: {exc}")
+
+    final_answer = "".join(answer_parts).strip() or "No response generated."
     current_chat["messages"].append(
         {
             "role": "assistant",
-            "content": answer,
+            "content": final_answer,
             "sources": sources,
             "time": datetime.now().strftime("%I:%M %p"),
         }

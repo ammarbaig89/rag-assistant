@@ -77,3 +77,23 @@ def test_route_after_grading_stops_after_max_retry():
         "retry_count": 1,
     }
     assert route_after_grading(state) == "generate"
+
+
+def test_chat_stream_sse_events(monkeypatch):
+    def fake_stream_ask(question: str):
+        yield {"type": "status", "message": "Searching documents…"}
+        yield {"type": "sources", "sources": [{"source": "doc.pdf", "page": 1, "preview": "hello"}]}
+        yield {"type": "token", "text": "Hello "}
+        yield {"type": "token", "text": "world!"}
+        yield {"type": "done"}
+
+    monkeypatch.setattr("backend.api.routes.stream_ask", fake_stream_ask)
+    response = client.post("/chat/stream", json={"question": "Say hello"})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    body = response.text
+    assert '"type": "status"' in body
+    assert '"type": "sources"' in body
+    assert '"text": "Hello "' in body
+    assert '"text": "world!"' in body
+    assert '"type": "done"' in body

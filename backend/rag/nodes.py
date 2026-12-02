@@ -19,11 +19,11 @@ class BatchGradeResult(BaseModel):
     )
 
 
-def extract_text(message) -> str:
+def extract_text(message, strip: bool = True) -> str:
     """Normalize LangChain/Gemini AIMessage content (string or list of content blocks) to plain text."""
     content = getattr(message, "content", message)
     if isinstance(content, str):
-        return content.strip()
+        return content.strip() if strip else content
     if isinstance(content, list):
         parts = []
         for item in content:
@@ -31,8 +31,10 @@ def extract_text(message) -> str:
                 parts.append(item)
             elif isinstance(item, dict) and item.get("type") == "text":
                 parts.append(str(item.get("text", "")))
-        return "\n".join(p for p in parts if p).strip()
-    return str(content).strip()
+        joined = "".join(parts)
+        return joined.strip() if strip else joined
+    text = str(content)
+    return text.strip() if strip else text
 
 
 def get_grader_chain():
