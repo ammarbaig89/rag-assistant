@@ -137,7 +137,7 @@ empty_lock_css = (
     else """
     .block-container {
         padding-top: 1.8rem !important;
-        padding-bottom: 6.5rem !important;
+        padding-bottom: 9.5rem !important;
     }
     """
 )
@@ -416,15 +416,15 @@ st.markdown(
         color: #FFFFFF !important;
     }}
 
-    /* ── Sculpted Single-Layer Frosted Glass Message Box ─────────────────── */
+    /* ── Sculpted Single-Layer Frosted Glass Message Box (ChatGPT/Gemini Radius) */
     [data-testid="stChatInput"] {{
         max-width: 680px;
         margin: 0 auto !important;
-        padding: 0.42rem 0.55rem !important;
-        background: rgba(255, 255, 255, 0.82) !important;
+        padding: 0.45rem 0.65rem !important;
+        background: rgba(255, 255, 255, 0.88) !important;
         backdrop-filter: blur(28px) saturate(170%) !important;
         -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
-        border-radius: 999px !important;
+        border-radius: 26px !important;
         border: 1px solid rgba(255, 255, 255, 0.96) !important;
         box-shadow:
             0 18px 42px rgba(29, 26, 24, 0.08),
@@ -501,8 +501,27 @@ st.markdown(
 
     /* ── Real Chatbot Message Bubbles ────────────────────────────────────── */
     .msg-row-user {{
-        display: flex; justify-content: flex-end; margin: 0.85rem 0;
+        display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem;
+        margin: 0.85rem 0;
         animation: fadeUp 0.25s ease-out both;
+    }}
+    .user-attach-row {{
+        display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem;
+    }}
+    .user-pdf-chip {{
+        display: inline-flex; align-items: center; gap: 0.48rem;
+        padding: 0.42rem 0.78rem;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(29, 26, 24, 0.1);
+        box-shadow: 0 6px 16px rgba(29, 26, 24, 0.07);
+        font-size: 0.8rem; font-weight: 600; color: var(--ink-primary);
+    }}
+    .user-pdf-icon {{
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 22px; height: 22px; border-radius: 7px;
+        background: rgba(255, 74, 28, 0.14); color: #D6390F;
+        font-size: 0.72rem; font-weight: 700;
     }}
     .bubble-user {{
         max-width: 76%; padding: 0.85rem 1.15rem;
@@ -576,10 +595,10 @@ st.markdown(
 
 
 def format_markdown_html(text: str) -> str:
-    """Safely convert common Markdown (bold, inline code, bullet lists, newlines) to clean HTML."""
+    """Safely convert Markdown (headings, bold, inline code, bullet lists, newlines) to clean HTML."""
     escaped = html.escape(text)
     escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
-    escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+    escaped = re.sub(r"`([^`]+)`", r'<code style="background:rgba(29,26,24,0.06);padding:0.1rem 0.35rem;border-radius:6px;font-size:0.86em;">\1</code>', escaped)
     lines = escaped.splitlines()
     out = []
     in_list = False
@@ -587,17 +606,45 @@ def format_markdown_html(text: str) -> str:
         stripped = line.strip()
         if stripped.startswith(("- ", "* ", "• ")):
             if not in_list:
-                out.append('<ul style="margin:0.4rem 0 0.4rem 1.2rem; padding:0;">')
+                out.append('<ul style="margin:0.4rem 0 0.45rem 1.2rem; padding:0;">')
                 in_list = True
-            out.append(f'<li style="margin-bottom:0.25rem;">{stripped[2:]}</li>')
+            out.append(f'<li style="margin-bottom:0.28rem;">{stripped[2:]}</li>')
         else:
             if in_list:
                 out.append("</ul>")
                 in_list = False
-            out.append(line + "<br>" if line else "<br>")
+            if stripped.startswith("### "):
+                out.append(f'<div style="font-weight:700;font-size:0.98rem;margin:0.75rem 0 0.3rem 0;color:#1D1A18;">{stripped[4:]}</div>')
+            elif stripped.startswith("## "):
+                out.append(f'<div style="font-weight:700;font-size:1.05rem;margin:0.85rem 0 0.35rem 0;color:#1D1A18;">{stripped[3:]}</div>')
+            elif stripped.startswith("# "):
+                out.append(f'<div style="font-weight:700;font-size:1.12rem;margin:0.9rem 0 0.4rem 0;color:#1D1A18;">{stripped[2:]}</div>')
+            else:
+                out.append(line + "<br>" if line else "<br>")
     if in_list:
         out.append("</ul>")
     return "".join(out)
+
+
+def render_user_message_html(content: str, timestamp: str, attachments: list[str] | None = None) -> str:
+    """Render ChatGPT/Gemini-style right-aligned user bubble with optional attached PDF chips."""
+    chips_html = ""
+    if attachments:
+        chips = "".join(
+            f'<div class="user-pdf-chip"><span class="user-pdf-icon">PDF</span><span>{html.escape(name)}</span></div>'
+            for name in attachments
+        )
+        chips_html = f'<div class="user-attach-row">{chips}</div>'
+    safe_q = html.escape(content).replace("\n", "<br>")
+    return f"""
+    <div class="msg-row-user">
+        {chips_html}
+        <div class="bubble-user">
+            {safe_q}
+            <div class="msg-time">{html.escape(timestamp)}</div>
+        </div>
+    </div>
+    """
 
 
 def render_sources(sources: list[dict]) -> None:
@@ -1066,16 +1113,8 @@ else:
     for m in current_chat["messages"]:
         ts = html.escape(m.get("time", ""))
         if m["role"] == "user":
-            safe_q = html.escape(m["content"]).replace("\n", "<br>")
             st.markdown(
-                f"""
-                <div class="msg-row-user">
-                    <div class="bubble-user">
-                        {safe_q}
-                        <div class="msg-time">{ts}</div>
-                    </div>
-                </div>
-                """,
+                render_user_message_html(m["content"], ts, m.get("attachments")),
                 unsafe_allow_html=True,
             )
         else:
@@ -1115,6 +1154,7 @@ if submission is not None:
         attached_files = list(submission.files or [])
 
 # Ingest any PDF attached directly inside the message box
+attached_names: list[str] = []
 if attached_files:
     for pdf_file in attached_files:
         with st.spinner(f"Indexing {pdf_file.name}..."):
@@ -1129,6 +1169,7 @@ if attached_files:
                     st.session_state.indexed_docs.append(
                         {"name": pdf_file.name, "chunks": chunks}
                     )
+                    attached_names.append(pdf_file.name)
                     st.toast(f"Indexed {chunks} chunks from {pdf_file.name}", icon="✅")
                 else:
                     st.toast(f"Failed to index {pdf_file.name}: {resp.text}", icon="⚠️")
@@ -1138,6 +1179,10 @@ if attached_files:
 question = typed_question or st.session_state.pending_question
 st.session_state.pending_question = None
 
+# If user attached PDF(s) and pressed Send without typing, auto-summarize them cleanly!
+if not question and attached_names:
+    question = "Summarize the key points from the uploaded document."
+
 if question:
     now_str = datetime.now().strftime("%I:%M %p")
     if current_chat["title"] == "New Chat":
@@ -1145,20 +1190,17 @@ if question:
         current_chat["title"] = short_title + ("…" if len(question.strip()) > 28 else "")
 
     current_chat["messages"].append(
-        {"role": "user", "content": question, "time": now_str}
+        {
+            "role": "user",
+            "content": question,
+            "time": now_str,
+            "attachments": attached_names,
+        }
     )
 
-    # Render user message immediately & stream assistant reply live via SSE
-    safe_q = html.escape(question).replace("\n", "<br>")
+    # Render user message (with PDF chip if attached) immediately & stream reply via SSE
     st.markdown(
-        f"""
-        <div class="msg-row-user">
-            <div class="bubble-user">
-                {safe_q}
-                <div class="msg-time">{now_str}</div>
-            </div>
-        </div>
-        """,
+        render_user_message_html(question, now_str, attached_names),
         unsafe_allow_html=True,
     )
 
