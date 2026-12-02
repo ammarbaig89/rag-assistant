@@ -4,9 +4,10 @@ import Sidebar from './components/Sidebar'
 import CrystalOrb from './components/CrystalOrb'
 import MessageBubble from './components/MessageBubble'
 import Composer from './components/Composer'
-import { KnowledgeBaseModal, StatusModal } from './components/Modals'
+import { KnowledgeBaseModal, HistoryModal, StatusModal } from './components/Modals'
 
 const API = 'http://127.0.0.1:8000'
+const HISTORY_KEY = 'rag_query_history_v1'
 
 const SUGGESTIONS = [
   {
@@ -46,9 +47,26 @@ export default function App() {
 
   const [apiOnline, setApiOnline] = useState(false)
   const [docs, setDocs] = useState([])
-  const [modal, setModal] = useState(null) // 'docs' | 'status' | null
+  const [modal, setModal] = useState(null) // 'docs' | 'history' | 'status' | null
+  const [uploadPromptBanner, setUploadPromptBanner] = useState(false)
+  const [pendingCannedPrompt, setPendingCannedPrompt] = useState(null)
   const [uploadingModal, setUploadingModal] = useState(false)
   const [toast, setToast] = useState(null)
+  const [history, setHistory] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 60)))
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [history])
 
   const bottomRef = useRef(null)
 
@@ -100,12 +118,23 @@ export default function App() {
 
   const handleModalUpload = async (files) => {
     setUploadingModal(true)
+    const uploadedNames = []
     try {
       for (const file of files) {
         const res = await uploadPdfFile(file)
+        uploadedNames.push(file.name)
         showToast(`Indexed ${res.chunks_indexed} chunks from ${file.name}`)
       }
       await refreshBackendState()
+
+      // If user had clicked a canned prompt when no PDF was uploaded, run it immediately!
+      if (pendingCannedPrompt && uploadedNames.length > 0) {
+        const queued = pendingCannedPrompt
+        setPendingCannedPrompt(null)
+        setUploadPromptBanner(false)
+        setModal(null)
+        setTimeout(() => handleSend(queued, uploadedNames), 50)
+      }
     } catch (err) {
       showToast(`Upload failed: ${err.message}`)
     } finally {
@@ -143,7 +172,7 @@ export default function App() {
 
   // Unified send: works for BOTH typed messages AND canned suggestion pills,
   // submitting any attached PDFs together and clearing the composer immediately!
-  const handleSend = async (overrideText = null) => {
+  const handleSend = async (overrideText = null, preUploadedNames = []) => {
     if (isStreaming) return
 
     const filesToSend = [...attachedFiles]
@@ -160,7 +189,7 @@ export default function App() {
 
     const chatId = activeChat.id
     const botMsgId = makeId()
-    const attachmentNames = filesToSend.map((f) => f.name)
+    const attachmentNames = [...preUploadedNames, ...filesToSend.map((f) => f.name)]
 
     const userMsg = {
       id: makeId(),
@@ -261,6 +290,24 @@ export default function App() {
         streaming: false,
         time: nowTime(),
       })
+
+      // Record query + specific documents queried in persistent History
+      const queriedDocs = Array.from(
+        new Set([
+          ...attachmentNames,
+          ...collectedSources.map((s) => s.source).filter(Boolean),
+        ])
+      )
+      setHistory((prev) => [
+        {
+          id: makeId(),
+          chatId,
+          question: questionText,
+          documents: queriedDocs,
+          timestamp: nowTime(),
+        },
+        ...prev,
+      ])
     } catch (err) {
       updateBot({
         content: `Could not complete request: ${err.message}`,
@@ -288,7 +335,12 @@ export default function App() {
           onNewChat={handleNewChat}
           onSelectChat={setActiveChatId}
           onDeleteChat={handleDeleteChat}
-          onOpenDocs={() => setModal('docs')}
+          onOpenDocs={() => {
+            setUploadPromptBanner(false)
+            setPendingCannedPrompt(null)
+            setModal('docs')
+          }}
+          onOpenHistory={() => setModal('history')}
           onOpenStatus={() => setModal('status')}
           apiOnline={apiOnline}
           docCount={docs.length}
@@ -323,7 +375,16 @@ export default function App() {
                 return (
                   <button
                     key={item.label}
-                    onClick={() => handleSend(item.prompt)}
+                    onClick={() => {
+                      if (docs.length === 0 && attachedFiles.length === 0) {
+                        setPendingCannedPrompt(item.prompt)
+                        setUploadPromptBanner(true)
+                        setModal('docs')
+                        showToast('Please upload a PDF document first')
+                        return
+                      }
+                      handleSend(item.prompt)
+                    }}
                     disabled={isStreaming}
                     className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full
                       bg-white/84 hover:bg-white border border-white
@@ -411,6 +472,27 @@ export default function App() {
           onUpload={handleModalUpload}
           onDelete={handleDeleteDoc}
           uploading={uploadingModal}
+          promptBanner={uploadPromptBanner}
+          onClose={() => {
+            setModal(null)
+            setUploadPromptBanner(false)
+            setPendingCannedPrompt(null)
+          }}
+        />
+      )}
+      {modal === 'history' && (
+        <HistoryModal
+          history={history}
+          onSelectEntry={(entry) => {
+            setModal(null)
+            const exists = chats.some((c) => c.id === entry.chatId)
+            if (exists) {
+              setActiveChatId(entry.chatId)
+            } else {
+              handleSend(entry.question)
+            }
+          }}
+          onClearHistory={() => setHistory([])}
           onClose={() => setModal(null)}
         />
       )}

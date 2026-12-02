@@ -1,7 +1,16 @@
-import { X, Upload, Trash2, FileText, CheckCircle2, AlertTriangle } from 'lucide-react'
+import {
+  X,
+  Upload,
+  Trash2,
+  FileText,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  ArrowUpRight,
+} from 'lucide-react'
 import { useRef } from 'react'
 
-export function ModalShell({ title, onClose, children }) {
+export function ModalShell({ title, onClose, maxWidth = 'max-w-[460px]', children }) {
   return (
     <div
       onClick={onClose}
@@ -9,9 +18,9 @@ export function ModalShell({ title, onClose, children }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[460px] rounded-3xl p-6
+        className={`w-full ${maxWidth} rounded-3xl p-6
           bg-[#faf9f5]/95 backdrop-blur-2xl border border-white
-          shadow-[0_24px_64px_rgba(29,26,24,0.18)]"
+          shadow-[0_24px_64px_rgba(29,26,24,0.18)]`}
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[17px] font-bold text-[#1d1a18] m-0">{title}</h2>
@@ -28,11 +37,24 @@ export function ModalShell({ title, onClose, children }) {
   )
 }
 
-export function KnowledgeBaseModal({ docs, onUpload, onDelete, uploading, onClose }) {
+export function KnowledgeBaseModal({
+  docs,
+  onUpload,
+  onDelete,
+  uploading,
+  promptBanner,
+  onClose,
+}) {
   const inputRef = useRef(null)
 
   return (
     <ModalShell title="Knowledge Base" onClose={onClose}>
+      {promptBanner && (
+        <div className="mb-4 p-3.5 rounded-2xl bg-[#ff4a1c]/8 border border-[#ff4a1c]/22 text-[13px] text-[#9e2708] font-medium">
+          Please select and upload a PDF document first to continue.
+        </div>
+      )}
+
       <p className="text-[13px] text-[#6e6760] mb-4">
         PDFs are chunked, embedded with Gemini, and stored persistently in ChromaDB.
       </p>
@@ -58,7 +80,7 @@ export function KnowledgeBaseModal({ docs, onUpload, onDelete, uploading, onClos
           flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#1d1a18] cursor-pointer"
       >
         <Upload size={17} className="text-[#ff4a1c]" />
-        <span>{uploading ? 'Indexing PDF…' : 'Upload & Index PDF'}</span>
+        <span>{uploading ? 'Indexing PDF…' : 'Select & Upload PDF'}</span>
       </button>
 
       <div className="mt-5">
@@ -96,6 +118,77 @@ export function KnowledgeBaseModal({ docs, onUpload, onDelete, uploading, onClos
           </div>
         )}
       </div>
+    </ModalShell>
+  )
+}
+
+export function HistoryModal({ history, onSelectEntry, onClearHistory, onClose }) {
+  return (
+    <ModalShell title="Document & Query History" maxWidth="max-w-[540px]" onClose={onClose}>
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-[12.5px] text-[#6e6760] m-0">
+          Tracks every document you uploaded and queried.
+        </p>
+        {history.length > 0 && (
+          <button
+            onClick={onClearHistory}
+            className="text-[12px] font-medium text-[#c2330c] hover:underline cursor-pointer"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+
+      {history.length === 0 ? (
+        <div className="py-10 text-center text-[13.5px] text-[#8d857d]">
+          No queries recorded yet. Upload a PDF and ask a question to see your history here.
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+          {history.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => onSelectEntry(item)}
+              className="group p-3.5 rounded-2xl bg-white/90 hover:bg-white border border-[#1d1a18]/7
+                hover:border-[#ff4a1c]/35 shadow-xs transition-all cursor-pointer"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[13.5px] font-semibold text-[#1d1a18] m-0 leading-snug line-clamp-2">
+                  {item.question}
+                </p>
+                <ArrowUpRight
+                  size={15}
+                  className="text-[#8d857d] group-hover:text-[#ff4a1c] shrink-0 mt-0.5 transition-colors"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+                <div className="flex flex-wrap gap-1.5">
+                  {item.documents?.length > 0 ? (
+                    item.documents.map((docName, i) => (
+                      <span
+                        key={i}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+                          bg-[#ff4a1c]/10 text-[#c2330c] font-mono-code text-[11px] font-medium"
+                      >
+                        <FileText size={11} />
+                        <span className="max-w-[180px] truncate">{docName}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-[11px] italic text-[#9a928a]">No document matched</span>
+                  )}
+                </div>
+
+                <span className="inline-flex items-center gap-1 text-[11px] text-[#8d857d]">
+                  <Clock size={11} />
+                  {item.timestamp}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </ModalShell>
   )
 }

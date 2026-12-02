@@ -3,6 +3,7 @@ import {
   ChevronRight,
   SquarePen,
   FileText,
+  History,
   SlidersHorizontal,
   MessageSquare,
   Trash2,
@@ -17,6 +18,7 @@ export default function Sidebar({
   onSelectChat,
   onDeleteChat,
   onOpenDocs,
+  onOpenHistory,
   onOpenStatus,
   apiOnline,
   docCount,
@@ -68,6 +70,21 @@ export default function Sidebar({
         >
           <FileText size={17} />
           {expanded && <span className="text-[13.5px] font-medium">Knowledge Base</span>}
+        </button>
+
+        {/* Query & Document History Modal */}
+        <button
+          onClick={onOpenHistory}
+          className={`h-10 rounded-xl flex items-center transition-all duration-150 cursor-pointer
+            text-[#1d1a18] hover:bg-white/85 hover:shadow-xs
+            ${
+              expanded
+                ? 'w-full px-3 gap-2.5 justify-start border border-transparent hover:border-[#1d1a18]/8'
+                : 'w-10 justify-center bg-white/50 border border-white/80'
+            }`}
+        >
+          <History size={17} />
+          {expanded && <span className="text-[13.5px] font-medium">History</span>}
         </button>
 
         {/* System Status Modal */}
