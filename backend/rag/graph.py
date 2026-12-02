@@ -44,7 +44,11 @@ def ask(question: str) -> dict:
         "sources": [
             {
                 "source": d.metadata.get("source", "unknown"),
-                "page": d.metadata.get("page"),
+                "page": (
+                    d.metadata["page"] + 1
+                    if isinstance(d.metadata.get("page"), int)
+                    else d.metadata.get("page")
+                ),
                 "preview": d.page_content[:240],
             }
             for d in result["documents"]

@@ -1,4 +1,5 @@
 import html
+import re
 from datetime import datetime
 from uuid import uuid4
 import requests
@@ -555,6 +556,31 @@ st.markdown(
 )
 
 
+def format_markdown_html(text: str) -> str:
+    """Safely convert common Markdown (bold, inline code, bullet lists, newlines) to clean HTML."""
+    escaped = html.escape(text)
+    escaped = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
+    escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+    lines = escaped.splitlines()
+    out = []
+    in_list = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith(("- ", "* ", "• ")):
+            if not in_list:
+                out.append('<ul style="margin:0.4rem 0 0.4rem 1.2rem; padding:0;">')
+                in_list = True
+            out.append(f'<li style="margin-bottom:0.25rem;">{stripped[2:]}</li>')
+        else:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(line + "<br>" if line else "<br>")
+    if in_list:
+        out.append("</ul>")
+    return "".join(out)
+
+
 def render_sources(sources: list[dict]) -> None:
     if not sources:
         st.caption("No supporting document chunks were retrieved.")
@@ -1034,7 +1060,7 @@ else:
                 unsafe_allow_html=True,
             )
         else:
-            safe_a = html.escape(m["content"]).replace("\n", "<br>")
+            safe_a = format_markdown_html(m["content"])
             st.markdown(
                 f"""
                 <div class="msg-row-bot">

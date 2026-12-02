@@ -44,7 +44,7 @@ def get_grader_chain():
 
 def retrieve(state: RAGState) -> dict:
     query = state.get("rewritten_question") or state["question"]
-    docs = get_vector_store().similarity_search(query, k=4)
+    docs = get_vector_store().similarity_search(query, k=6)
     return {"documents": docs}
 
 
@@ -90,7 +90,8 @@ def generate(state: RAGState) -> dict:
     parts = []
     for doc in state["documents"]:
         source = doc.metadata.get("source", "unknown source")
-        page = doc.metadata.get("page", "unknown")
+        raw_page = doc.metadata.get("page")
+        page = (raw_page + 1) if isinstance(raw_page, int) else (raw_page or "unknown")
         parts.append(f"[{source}, page {page}]\n{doc.page_content}")
     context = "\n\n".join(parts)
 
