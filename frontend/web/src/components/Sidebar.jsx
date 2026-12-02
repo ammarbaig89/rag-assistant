@@ -4,6 +4,7 @@ import {
   SquarePen,
   FileText,
   History,
+  Activity,
   SlidersHorizontal,
   MessageSquare,
   Trash2,
@@ -19,6 +20,8 @@ export default function Sidebar({
   onDeleteChat,
   onOpenDocs,
   onOpenHistory,
+  onTogglePipeline,
+  pipelineOpen,
   onOpenStatus,
   apiOnline,
   docCount,
@@ -85,6 +88,23 @@ export default function Sidebar({
         >
           <History size={17} />
           {expanded && <span className="text-[13.5px] font-medium">History</span>}
+        </button>
+
+        {/* Live RAG Pipeline Flow Drawer Toggle */}
+        <button
+          onClick={onTogglePipeline}
+          className={`h-10 rounded-xl flex items-center transition-all duration-150 cursor-pointer
+            ${
+              pipelineOpen
+                ? 'bg-[#1d1a18] text-white shadow-xs border border-[#1d1a18]'
+                : expanded
+                ? 'text-[#1d1a18] hover:bg-white/85 hover:shadow-xs border border-transparent hover:border-[#1d1a18]/8'
+                : 'text-[#1d1a18] hover:bg-white/85 bg-white/50 border border-white/80'
+            }
+            ${expanded ? 'w-full px-3 gap-2.5 justify-start' : 'w-10 justify-center'}`}
+        >
+          <Activity size={17} className={pipelineOpen ? 'text-[#ff7c50]' : ''} />
+          {expanded && <span className="text-[13.5px] font-medium">Pipeline Flow</span>}
         </button>
 
         {/* System Status Modal */}
