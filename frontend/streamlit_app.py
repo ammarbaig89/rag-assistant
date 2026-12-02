@@ -627,7 +627,7 @@ def format_markdown_html(text: str) -> str:
 
 
 def render_user_message_html(content: str, timestamp: str, attachments: list[str] | None = None) -> str:
-    """Render ChatGPT/Gemini-style right-aligned user bubble with optional attached PDF chips."""
+    """Render ChatGPT/Gemini-style right-aligned user bubble with optional attached PDF chips (zero-indent HTML)."""
     chips_html = ""
     if attachments:
         chips = "".join(
@@ -636,15 +636,24 @@ def render_user_message_html(content: str, timestamp: str, attachments: list[str
         )
         chips_html = f'<div class="user-attach-row">{chips}</div>'
     safe_q = html.escape(content).replace("\n", "<br>")
-    return f"""
-    <div class="msg-row-user">
-        {chips_html}
-        <div class="bubble-user">
-            {safe_q}
-            <div class="msg-time">{html.escape(timestamp)}</div>
-        </div>
-    </div>
-    """
+    safe_ts = html.escape(timestamp)
+    return (
+        f'<div class="msg-row-user">'
+        f'{chips_html}'
+        f'<div class="bubble-user">{safe_q}<div class="msg-time">{safe_ts}</div></div>'
+        f'</div>'
+    )
+
+
+def render_bot_message_html(body_html: str, timestamp: str = "") -> str:
+    """Render frosted-glass assistant bubble (zero-indent HTML so Markdown never treats it as a code block)."""
+    ts_html = f'<div class="msg-time">{html.escape(timestamp)}</div>' if timestamp else ""
+    return (
+        f'<div class="msg-row-bot">'
+        f'<div class="bot-avatar"></div>'
+        f'<div class="bubble-bot">{body_html}{ts_html}</div>'
+        f'</div>'
+    )
 
 
 def render_sources(sources: list[dict]) -> None:
@@ -1074,70 +1083,9 @@ requestAnimationFrame(animate);
 </html>
 """
 
-# ── Main Stage: Editorial Hero OR Active Chat Conversation ───────────────────
+# ── Read Chat Input First (So New Messages Immediately Hide Empty-State Hero) ─
 current_chat = active_chat()
 
-if not current_chat["messages"]:
-    st.markdown(
-        """
-        <div class="hero-headline">
-            <span class="hl-muted">Ask Your</span>
-            <span class="hl-strong">Documents</span><br>
-            <span class="hl-muted">Get</span>
-            <span class="hl-strong">Verified Answers</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    components.html(CRYSTAL_EMBER_ORB_HTML, height=295, scrolling=False)
-
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        if st.button("📄 Summarize PDF", use_container_width=True):
-            st.session_state.pending_question = "Summarize the key points from the uploaded documents."
-            st.rerun()
-    with c2:
-        if st.button("⚖️ Key Policies", use_container_width=True):
-            st.session_state.pending_question = "What are the main policies, rules, or requirements mentioned?"
-            st.rerun()
-    with c3:
-        if st.button("🔎 Extract Facts", use_container_width=True):
-            st.session_state.pending_question = "List the most important dates, numbers, and facts from the documents."
-            st.rerun()
-    with c4:
-        if st.button("🧪 Test Abstention", use_container_width=True):
-            st.session_state.pending_question = "What is the secret Mars colony launch date?"
-            st.rerun()
-else:
-    for m in current_chat["messages"]:
-        ts = html.escape(m.get("time", ""))
-        if m["role"] == "user":
-            st.markdown(
-                render_user_message_html(m["content"], ts, m.get("attachments")),
-                unsafe_allow_html=True,
-            )
-        else:
-            safe_a = format_markdown_html(m["content"])
-            st.markdown(
-                f"""
-                <div class="msg-row-bot">
-                    <div class="bot-avatar"></div>
-                    <div class="bubble-bot">
-                        {safe_a}
-                        <div class="msg-time">{ts}</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            sources = m.get("sources")
-            if sources is not None:
-                with st.expander(f"📎 Sources ({len(sources)})"):
-                    render_sources(sources)
-
-
-# ── Minimal Message Box with Built-In PDF Attachment ──────────────────────────
 submission = st.chat_input(
     "Ask me anything…",
     accept_file=True,
@@ -1179,10 +1127,60 @@ if attached_files:
 question = typed_question or st.session_state.pending_question
 st.session_state.pending_question = None
 
-# If user attached PDF(s) and pressed Send without typing, auto-summarize them cleanly!
+# If user attached PDF(s) and pressed Send without typing, auto-summarize them cleanly
 if not question and attached_names:
     question = "Summarize the key points from the uploaded document."
 
+# ── Main Stage: Editorial Hero (only when truly empty & no incoming question) ─
+if not current_chat["messages"] and not question:
+    st.markdown(
+        '<div class="hero-headline">'
+        '<span class="hl-muted">Ask Your</span> <span class="hl-strong">Documents</span><br>'
+        '<span class="hl-muted">Get</span> <span class="hl-strong">Verified Answers</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    components.html(CRYSTAL_EMBER_ORB_HTML, height=295, scrolling=False)
+
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        if st.button("📄 Summarize PDF", use_container_width=True):
+            st.session_state.pending_question = "Summarize the key points from the uploaded documents."
+            st.rerun()
+    with c2:
+        if st.button("⚖️ Key Policies", use_container_width=True):
+            st.session_state.pending_question = "What are the main policies, rules, or requirements mentioned?"
+            st.rerun()
+    with c3:
+        if st.button("🔎 Extract Facts", use_container_width=True):
+            st.session_state.pending_question = "List the most important dates, numbers, and facts from the documents."
+            st.rerun()
+    with c4:
+        if st.button("🧪 Test Abstention", use_container_width=True):
+            st.session_state.pending_question = "What is the secret Mars colony launch date?"
+            st.rerun()
+else:
+    # Render existing conversation history
+    for m in current_chat["messages"]:
+        ts = m.get("time", "")
+        if m["role"] == "user":
+            st.markdown(
+                render_user_message_html(m["content"], ts, m.get("attachments")),
+                unsafe_allow_html=True,
+            )
+        else:
+            safe_a = format_markdown_html(m["content"])
+            st.markdown(
+                render_bot_message_html(safe_a, ts),
+                unsafe_allow_html=True,
+            )
+            sources = m.get("sources")
+            if sources is not None:
+                with st.expander(f"📎 Sources ({len(sources)})"):
+                    render_sources(sources)
+
+# ── Stream New Question Live via SSE ──────────────────────────────────────────
 if question:
     now_str = datetime.now().strftime("%I:%M %p")
     if current_chat["title"] == "New Chat":
@@ -1198,7 +1196,6 @@ if question:
         }
     )
 
-    # Render user message (with PDF chip if attached) immediately & stream reply via SSE
     st.markdown(
         render_user_message_html(question, now_str, attached_names),
         unsafe_allow_html=True,
@@ -1207,15 +1204,7 @@ if question:
     live_slot = st.empty()
 
     def render_live_bubble(body_html: str) -> None:
-        live_slot.markdown(
-            f"""
-            <div class="msg-row-bot">
-                <div class="bot-avatar"></div>
-                <div class="bubble-bot">{body_html}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        live_slot.markdown(render_bot_message_html(body_html), unsafe_allow_html=True)
 
     render_live_bubble('<span class="stream-status">Connecting…</span><span class="stream-cursor"></span>')
 
