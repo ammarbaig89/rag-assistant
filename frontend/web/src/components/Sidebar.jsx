@@ -70,19 +70,22 @@ export default function Sidebar({
           shadow-[0_22px_54px_rgba(29,26,24,0.09),0_4px_18px_rgba(255,92,42,0.06),inset_0_1px_1px_rgba(255,255,255,0.92)]
           ${expanded ? 'w-[254px]' : 'w-[72px]'}`}
       >
-        {/* Single Floating Circular Edge Arrow (Centered Vertically, Smooth 180° Rotation) */}
+        {/* Seamless Frosted Glass Edge Arrow Tab Derived Directly From Sidebar */}
         <button
           onClick={onToggle}
           aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="absolute -right-3.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 rounded-full flex items-center justify-center
-            bg-white/94 backdrop-blur-xl ring-1 ring-white text-[#1d1a18]
-            shadow-[0_6px_18px_rgba(29,26,24,0.12),inset_0_1px_0_#ffffff]
-            hover:scale-110 hover:text-[#ff4a1c] hover:ring-[#ff4a1c]/40
-            active:scale-95 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
+          className="group absolute -right-[17px] top-1/2 -translate-y-1/2 z-30 w-[18px] h-11
+            rounded-r-full flex items-center justify-center pl-0.5 pr-1
+            bg-gradient-to-b from-white/70 via-[#fff4ee]/60 to-white/65
+            backdrop-blur-3xl border border-l-0 border-white/85
+            text-[#6e6760] hover:text-[#ff4a1c] hover:w-[22px] hover:-right-[21px] hover:bg-white/90
+            shadow-[6px_4px_16px_rgba(29,26,24,0.07),inset_0_1px_0_rgba(255,255,255,0.92)]
+            outline-none focus:outline-none active:scale-95
+            transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
         >
           <ChevronRight
-            size={15}
-            strokeWidth={2.4}
+            size={13}
+            strokeWidth={2.5}
             className={`transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               expanded ? 'rotate-180' : 'rotate-0'
             }`}
