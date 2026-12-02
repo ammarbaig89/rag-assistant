@@ -45,6 +45,10 @@ export default function CrystalOrb() {
     let vox = 0
     let voy = 0
     let glowEnergy = 0
+    // Magnetic dark-matter cursor tracking state (local to sphere center)
+    let matterX = 0
+    let matterY = 0
+    let matterPull = 0
     const shockwaves = []
     const sparks = []
     const BASE_R = 84
@@ -56,6 +60,18 @@ export default function CrystalOrb() {
       const x = cx + ox
       const y = cy + oy
       glowEnergy = Math.min(1.4, glowEnergy + 0.9 * intensity)
+
+      // Broadcast blast coordinates to the ambient background glass particles
+      const rect = canvas.getBoundingClientRect()
+      window.dispatchEvent(
+        new CustomEvent('ember-orb-blast', {
+          detail: {
+            x: rect.left + x,
+            y: rect.top + y,
+            intensity,
+          },
+        })
+      )
 
       shockwaves.push({
         x,
@@ -114,7 +130,7 @@ export default function CrystalOrb() {
       const { cx, cy } = getCenter()
       hoverX = x
       hoverY = y
-      isHover = Math.hypot(x - cx, y - cy) <= BASE_R * 1.3
+      isHover = Math.hypot(x - (cx + ox), y - (cy + oy)) <= BASE_R * 1.12
       if (isHolding) {
         pointerX = x
         pointerY = y
@@ -166,28 +182,50 @@ export default function CrystalOrb() {
       ctx.arc(0, 0, BASE_R - 6, 0, Math.PI * 2)
       ctx.clip()
 
-      const bodyGrad = ctx.createRadialGradient(0, 26, 8, 0, 8, BASE_R)
+      const bodyGrad = ctx.createRadialGradient(
+        matterX * 0.45,
+        26 + matterY * 0.35,
+        8,
+        matterX * 0.25,
+        8 + matterY * 0.2,
+        BASE_R
+      )
       bodyGrad.addColorStop(0, '#574548')
       bodyGrad.addColorStop(0.55, '#2E2326')
       bodyGrad.addColorStop(1, '#181214')
       ctx.fillStyle = bodyGrad
       ctx.fillRect(-BASE_R, -BASE_R, BASE_R * 2, BASE_R * 2)
 
-      const waveY = -2 + Math.sin(t * 1.65) * 6.5 - glowEnergy * 5
+      // Dark-matter surface horizon: follows cursor like magnetic ferrofluid on hover,
+      // and smoothly returns to calm ambient wave when cursor leaves the sphere.
+      const ambientWaveY = -2 + Math.sin(t * 1.65) * 6.5 - glowEnergy * 5
+      const clampedCursorY = Math.max(-BASE_R * 0.62, Math.min(BASE_R * 0.58, matterY))
+      const baseWaveY = ambientWaveY * (1 - matterPull * 0.55) + clampedCursorY * (matterPull * 0.65)
+      const tiltSlope = (matterX / BASE_R) * 0.34 * matterPull
+      const idleMotion = 1 - matterPull * 0.58
+
       ctx.beginPath()
       ctx.moveTo(-BASE_R * 1.2, -BASE_R * 1.2)
       ctx.lineTo(BASE_R * 1.2, -BASE_R * 1.2)
-      for (let px = BASE_R * 1.2; px >= -BASE_R * 1.2; px -= 6) {
+      for (let px = BASE_R * 1.2; px >= -BASE_R * 1.2; px -= 5) {
+        // Magnetic Gaussian crest that pulls the dark matter up/toward the cursor's X & Y
+        const distFromCursor = px - matterX
+        const gaussian = Math.exp(-(distFromCursor * distFromCursor) / (2 * 34 * 34))
+        const pullStrength = (24 + Math.max(0, -matterY) * 0.28) * matterPull
+        const cursorCrest = -gaussian * pullStrength
+
         const py =
-          waveY +
-          Math.sin(px * 0.042 + t * 2.1) * (8 + glowEnergy * 4) +
-          Math.cos(px * 0.075 - t * 1.5) * 4
+          baseWaveY +
+          (px - matterX * 0.3) * tiltSlope +
+          cursorCrest +
+          Math.sin(px * 0.042 + t * 2.1) * (8 * idleMotion + glowEnergy * 4) +
+          Math.cos(px * 0.075 - t * 1.5) * (4 * idleMotion)
         ctx.lineTo(px, py)
       }
       ctx.closePath()
       const emberGrad = ctx.createRadialGradient(
-        Math.sin(t * 1.1) * 16,
-        waveY - 14,
+        Math.sin(t * 1.1) * 16 * idleMotion + matterX * 0.25 * matterPull,
+        baseWaveY - 14,
         6,
         0,
         -BASE_R * 0.35,
@@ -306,9 +344,26 @@ export default function CrystalOrb() {
       ox += vox * dt
       oy += voy * dt
 
+      // Smoothly track cursor inside the sphere for the dark-matter attraction
+      const activeTracking = isHover || isHolding
+      const trackPtrX = isHolding ? pointerX : hoverX
+      const trackPtrY = isHolding ? pointerY : hoverY
+      const floatYNow = Math.sin(t * 1.5) * 5
+      const targetMatterX = activeTracking
+        ? Math.max(-BASE_R * 0.85, Math.min(BASE_R * 0.85, trackPtrX - (cx + ox)))
+        : 0
+      const targetMatterY = activeTracking
+        ? Math.max(-BASE_R * 0.85, Math.min(BASE_R * 0.85, trackPtrY - (cy + oy + floatYNow)))
+        : 0
+      const targetPull = activeTracking ? 1 : 0
+      const followLerp = 1 - Math.exp(-dt * (activeTracking ? 11 : 4.5))
+      matterX += (targetMatterX - matterX) * followLerp
+      matterY += (targetMatterY - matterY) * followLerp
+      matterPull += (targetPull - matterPull) * (1 - Math.exp(-dt * (activeTracking ? 9 : 4.2)))
+
       ctx.clearRect(0, 0, W, H)
 
-      const floatY = Math.sin(t * 1.5) * 5
+      const floatY = floatYNow
       const x = cx + ox
       const y = cy + oy + floatY
 
