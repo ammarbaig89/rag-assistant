@@ -19,91 +19,19 @@ function preprocessCitations(text) {
 }
 
 function MiniCrystalOrb({ streaming = false }) {
-  const uid = useState(() => `morb-${Math.random().toString(36).slice(2, 8)}`)[0]
   return (
     <div
-      className={`w-[34px] h-[34px] rounded-full shrink-0 mt-1.5 relative
+      className={`w-7 h-7 rounded-full shrink-0 mt-2 relative
         transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110
-        ${
-          streaming
-            ? 'orb-avatar-breathe'
-            : 'shadow-[0_7px_18px_rgba(255,74,28,0.28),0_2px_6px_rgba(29,26,24,0.12)]'
-        }`}
-    >
-      <svg viewBox="0 0 64 64" className="w-full h-full block rounded-full overflow-hidden">
-        <defs>
-          <radialGradient id={`${uid}-shell`} cx="32%" cy="28%" r="72%">
-            <stop offset="0%" stopColor="#FFE8DB" />
-            <stop offset="34%" stopColor="#FF885E" />
-            <stop offset="76%" stopColor="#FF4A1C" />
-            <stop offset="100%" stopColor="#B82200" />
-          </radialGradient>
-          <radialGradient id={`${uid}-dark`} cx="50%" cy="74%" r="62%">
-            <stop offset="0%" stopColor="#5A474B" />
-            <stop offset="56%" stopColor="#2B2124" />
-            <stop offset="100%" stopColor="#161113" />
-          </radialGradient>
-          <radialGradient id={`${uid}-ember`} cx="45%" cy="32%" r="65%">
-            <stop offset="0%" stopColor="#FFD29D" />
-            <stop offset="42%" stopColor="#FF5B1E" />
-            <stop offset="85%" stopColor="#DC2600" />
-            <stop offset="100%" stopColor="#901200" />
-          </radialGradient>
-          <radialGradient id={`${uid}-caustic`} cx="54%" cy="80%" r="36%">
-            <stop offset="0%" stopColor="rgba(255, 206, 168, 0.58)" />
-            <stop offset="55%" stopColor="rgba(255, 102, 48, 0.2)" />
-            <stop offset="100%" stopColor="rgba(255, 102, 48, 0)" />
-          </radialGradient>
-          <linearGradient id={`${uid}-spec`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.92)" />
-            <stop offset="58%" stopColor="rgba(255,255,255,0.28)" />
-            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-          </linearGradient>
-          <clipPath id={`${uid}-inner`}>
-            <circle cx="32" cy="32" r="27" />
-          </clipPath>
-        </defs>
-
-        {/* Outer crystal ember shell */}
-        <circle cx="32" cy="32" r="31.5" fill={`url(#${uid}-shell)`} />
-
-        {/* Clipped inner sphere: dark obsidian liquid + molten ember wave + caustics + glass speculars */}
-        <g clipPath={`url(#${uid}-inner)`}>
-          <rect x="0" y="0" width="64" height="64" fill={`url(#${uid}-dark)`} />
-          <path
-            d="M 0 0 L 64 0 L 64 33 C 52 27, 42 38, 30 34 C 19 30, 10 24, 0 31 Z"
-            fill={`url(#${uid}-ember)`}
-          />
-          <circle cx="34" cy="48" r="22" fill={`url(#${uid}-caustic)`} />
-          <ellipse
-            cx="22"
-            cy="18"
-            rx="13.5"
-            ry="5.8"
-            transform="rotate(-34 22 18)"
-            fill={`url(#${uid}-spec)`}
-          />
-          <ellipse
-            cx="45"
-            cy="43"
-            rx="2.6"
-            ry="10"
-            transform="rotate(38 45 43)"
-            fill="rgba(255,255,255,0.44)"
-          />
-        </g>
-
-        {/* Delicate luminous crystal rim */}
-        <circle
-          cx="32"
-          cy="32"
-          r="30.5"
-          fill="none"
-          stroke="rgba(255,255,255,0.72)"
-          strokeWidth="1.5"
-        />
-      </svg>
-    </div>
+        ${streaming ? 'orb-avatar-breathe' : ''}`}
+      style={{
+        background:
+          'radial-gradient(circle at 32% 28%, #FFF0D9 0%, #FFA366 26%, #FF5526 64%, #D92E00 100%)',
+        boxShadow: streaming
+          ? undefined
+          : '0 0 18px rgba(255, 85, 38, 0.55), 0 4px 12px rgba(255, 74, 28, 0.32), inset 0 1.5px 4px rgba(255, 255, 255, 0.65)',
+      }}
+    />
   )
 }
 
