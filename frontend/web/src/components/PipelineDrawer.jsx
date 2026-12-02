@@ -276,13 +276,14 @@ function GraphNode({ id, x, y, w, h, traceState, selectedId, onSelect }) {
 export default function PipelineDrawer({
   open,
   onClose,
+  workflow = 'rag',
+  onChangeWorkflow,
   docs = [],
   traceState,
   onRunSimulation,
   onResetTrace,
   simulating,
 }) {
-  const [workflow, setWorkflow] = useState('rag') // 'rag' | 'db' | 'both'
   const [format, setFormat] = useState('graph') // 'graph' | 'steps'
   const [scenario, setScenario] = useState('happy')
   const [selectedId, setSelectedId] = useState(null)
@@ -290,6 +291,60 @@ export default function PipelineDrawer({
   const [dbSimRunning, setDbSimRunning] = useState(false)
 
   if (!open) return null
+
+  const setWorkflow = (next) => {
+    if (onChangeWorkflow) onChangeWorkflow(next)
+  }
+
+  // Derive LIVE ChromaDB step states from real backend telemetry (PDF upload + RAG retrieval)
+  // and merge with manual simulation states so ChromaDB Flow always lights up live!
+  const liveDbStepStates = {}
+  const uploadStatus = traceState.upload?.status
+  const chunkStatus = traceState.chunk_embed?.status
+  const retrieveStatus = traceState.retrieve?.status
+
+  if (uploadStatus === 'running') {
+    liveDbStepStates.trigger_ingest = 'running'
+    liveDbStepStates.sha256_check = 'running'
+  } else if (uploadStatus === 'done') {
+    liveDbStepStates.trigger_ingest = 'done'
+    liveDbStepStates.sha256_check = 'done'
+  }
+
+  if (chunkStatus === 'running') {
+    liveDbStepStates.trigger_ingest = 'done'
+    liveDbStepStates.sha256_check = 'done'
+    liveDbStepStates.chunking = 'running'
+    liveDbStepStates.embedding = 'running'
+    liveDbStepStates.sqlite_write = 'running'
+    liveDbStepStates.hnsw_write = 'running'
+  } else if (chunkStatus === 'done') {
+    liveDbStepStates.trigger_ingest = 'done'
+    liveDbStepStates.sha256_check = 'done'
+    liveDbStepStates.chunking = 'done'
+    liveDbStepStates.embedding = 'done'
+    liveDbStepStates.sqlite_write = 'done'
+    liveDbStepStates.hnsw_write = 'done'
+  }
+
+  // When a live chat query runs retrieval against already-indexed PDFs, light up stored nodes + live Vector Search
+  if (retrieveStatus === 'running' || retrieveStatus === 'done') {
+    if (docs.length > 0) {
+      liveDbStepStates.trigger_ingest = liveDbStepStates.trigger_ingest || 'done'
+      liveDbStepStates.sha256_check = liveDbStepStates.sha256_check || 'done'
+      liveDbStepStates.chunking = liveDbStepStates.chunking || 'done'
+      liveDbStepStates.embedding = liveDbStepStates.embedding || 'done'
+      liveDbStepStates.sqlite_write = liveDbStepStates.sqlite_write || 'done'
+      liveDbStepStates.hnsw_write = liveDbStepStates.hnsw_write || 'done'
+    }
+    liveDbStepStates.query_trigger = retrieveStatus
+  }
+
+  const effectiveDbStepStates = dbSimRunning
+    ? dbStepStates
+    : Object.keys(dbStepStates).length > 0
+    ? { ...liveDbStepStates, ...dbStepStates }
+    : liveDbStepStates
 
   const runningId = PIPELINE_STAGES.find((s) => traceState[s.id]?.status === 'running')?.id
   const activeInspectId = runningId || selectedId || 'retrieve'
@@ -655,7 +710,7 @@ export default function PipelineDrawer({
 
       {/* Main Scrollable Workflow Canvas */}
       {workflow === 'db' ? (
-        <DatabaseSimulator docs={docs} format={format} stepStates={dbStepStates} />
+        <DatabaseSimulator docs={docs} format={format} stepStates={effectiveDbStepStates} />
       ) : workflow === 'rag' ? (
         <div className="flex-1 overflow-y-auto px-3.5 py-3">{renderRagSection()}</div>
       ) : (
@@ -671,7 +726,7 @@ export default function PipelineDrawer({
             <DatabaseSimulator
               docs={docs}
               format={format}
-              stepStates={dbStepStates}
+              stepStates={effectiveDbStepStates}
               compact
             />
           </div>

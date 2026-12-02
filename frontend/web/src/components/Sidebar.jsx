@@ -3,7 +3,8 @@ import {
   SquarePen,
   FileText,
   History,
-  Activity,
+  Workflow,
+  Database,
   SlidersHorizontal,
   MessageSquare,
   Trash2,
@@ -19,8 +20,10 @@ export default function Sidebar({
   onDeleteChat,
   onOpenDocs,
   onOpenHistory,
-  onTogglePipeline,
+  onToggleRagFlow,
+  onToggleDbFlow,
   pipelineOpen,
+  pipelineWorkflow,
   onOpenStatus,
   apiOnline,
   docCount,
@@ -110,19 +113,48 @@ export default function Sidebar({
             <span className={labelClass}>History</span>
           </button>
 
-          {/* Live RAG Pipeline Flow */}
+          {/* LangGraph RAG Flow */}
           <button
-            onClick={onTogglePipeline}
+            onClick={onToggleRagFlow}
             className={`${pillTransition} font-medium ${
-              pipelineOpen
+              pipelineOpen && (pipelineWorkflow === 'rag' || pipelineWorkflow === 'both')
                 ? 'bg-[#1d1a18] text-white border border-white/20 shadow-[0_10px_24px_rgba(29,26,24,0.22)] hover:-translate-y-0.5'
                 : `${floatingGlass} text-[#1d1a18]`
             }`}
           >
             <span className="w-[42px] h-11 shrink-0 flex items-center justify-center">
-              <Activity size={17} className={pipelineOpen ? 'text-[#ff7c50]' : ''} />
+              <Workflow
+                size={17}
+                className={
+                  pipelineOpen && (pipelineWorkflow === 'rag' || pipelineWorkflow === 'both')
+                    ? 'text-[#ff7c50]'
+                    : ''
+                }
+              />
             </span>
-            <span className={labelClass}>Pipeline Flow</span>
+            <span className={labelClass}>RAG Graph</span>
+          </button>
+
+          {/* ChromaDB Storage Flow */}
+          <button
+            onClick={onToggleDbFlow}
+            className={`${pillTransition} font-medium ${
+              pipelineOpen && (pipelineWorkflow === 'db' || pipelineWorkflow === 'both')
+                ? 'bg-[#1d1a18] text-white border border-white/20 shadow-[0_10px_24px_rgba(29,26,24,0.22)] hover:-translate-y-0.5'
+                : `${floatingGlass} text-[#1d1a18]`
+            }`}
+          >
+            <span className="w-[42px] h-11 shrink-0 flex items-center justify-center">
+              <Database
+                size={17}
+                className={
+                  pipelineOpen && (pipelineWorkflow === 'db' || pipelineWorkflow === 'both')
+                    ? 'text-emerald-400'
+                    : ''
+                }
+              />
+            </span>
+            <span className={labelClass}>ChromaDB Flow</span>
           </button>
 
           {/* System Status */}

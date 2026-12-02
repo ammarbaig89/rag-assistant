@@ -52,6 +52,7 @@ export default function App() {
   const [docs, setDocs] = useState([])
   const [modal, setModal] = useState(null) // 'docs' | 'history' | 'status' | null
   const [pipelineOpen, setPipelineOpen] = useState(false)
+  const [pipelineWorkflow, setPipelineWorkflow] = useState('rag') // 'rag' | 'db' | 'both'
   const [traceState, setTraceState] = useState({})
   const [simulating, setSimulating] = useState(false)
   const [uploadPromptBanner, setUploadPromptBanner] = useState(false)
@@ -471,8 +472,24 @@ export default function App() {
             setModal('docs')
           }}
           onOpenHistory={() => setModal('history')}
-          onTogglePipeline={() => setPipelineOpen((v) => !v)}
+          onToggleRagFlow={() => {
+            if (pipelineOpen && pipelineWorkflow === 'rag') {
+              setPipelineOpen(false)
+            } else {
+              setPipelineWorkflow('rag')
+              setPipelineOpen(true)
+            }
+          }}
+          onToggleDbFlow={() => {
+            if (pipelineOpen && pipelineWorkflow === 'db') {
+              setPipelineOpen(false)
+            } else {
+              setPipelineWorkflow('db')
+              setPipelineOpen(true)
+            }
+          }}
           pipelineOpen={pipelineOpen}
+          pipelineWorkflow={pipelineWorkflow}
           onOpenStatus={() => setModal('status')}
           apiOnline={apiOnline}
           docCount={docs.length}
@@ -602,6 +619,8 @@ export default function App() {
       <PipelineDrawer
         open={pipelineOpen}
         onClose={() => setPipelineOpen(false)}
+        workflow={pipelineWorkflow}
+        onChangeWorkflow={setPipelineWorkflow}
         docs={docs}
         traceState={traceState}
         onRunSimulation={runSimulation}
