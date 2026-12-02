@@ -6,3 +6,5 @@ chroma_db/
 data/uploads/*
 !data/uploads/.gitkeep
 .pytest_cache/
+node_modules/
+frontend/web/dist/

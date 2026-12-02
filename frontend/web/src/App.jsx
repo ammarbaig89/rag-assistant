@@ -1,0 +1,408 @@
+import { useEffect, useRef, useState } from 'react'
+import { FileText, Scale, Search, FlaskConical } from 'lucide-react'
+import Sidebar from './components/Sidebar'
+import CrystalOrb from './components/CrystalOrb'
+import MessageBubble from './components/MessageBubble'
+import Composer from './components/Composer'
+import { KnowledgeBaseModal, StatusModal } from './components/Modals'
+
+const API = 'http://127.0.0.1:8000'
+
+const SUGGESTIONS = [
+  {
+    label: 'Summarize PDF',
+    icon: FileText,
+    prompt: 'Summarize the key points from the uploaded documents.',
+  },
+  {
+    label: 'Key Policies',
+    icon: Scale,
+    prompt: 'What are the main policies, rules, or requirements mentioned?',
+  },
+  {
+    label: 'Extract Facts',
+    icon: Search,
+    prompt: 'List the most important dates, numbers, and facts from the documents.',
+  },
+  {
+    label: 'Test Abstention',
+    icon: FlaskConical,
+    prompt: 'What is the secret Mars colony launch date?',
+  },
+]
+
+const makeId = () => Math.random().toString(36).slice(2, 10)
+const nowTime = () =>
+  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+export default function App() {
+  const [sidebarExpanded, setSidebarExpanded] = useState(false)
+  const [chats, setChats] = useState([{ id: makeId(), title: 'New Chat', messages: [] }])
+  const [activeChatId, setActiveChatId] = useState(() => chats[0].id)
+
+  const [input, setInput] = useState('')
+  const [attachedFiles, setAttachedFiles] = useState([])
+  const [isStreaming, setIsStreaming] = useState(false)
+
+  const [apiOnline, setApiOnline] = useState(false)
+  const [docs, setDocs] = useState([])
+  const [modal, setModal] = useState(null) // 'docs' | 'status' | null
+  const [uploadingModal, setUploadingModal] = useState(false)
+  const [toast, setToast] = useState(null)
+
+  const bottomRef = useRef(null)
+
+  const activeChat = chats.find((c) => c.id === activeChatId) || chats[0]
+  const isEmpty = activeChat.messages.length === 0
+
+  const showToast = (text) => {
+    setToast(text)
+    setTimeout(() => setToast((cur) => (cur === text ? null : cur)), 3200)
+  }
+
+  const refreshBackendState = async () => {
+    try {
+      const h = await fetch(`${API}/health`)
+      const ok = h.ok
+      setApiOnline(ok)
+      if (ok) {
+        const d = await fetch(`${API}/documents`)
+        if (d.ok) {
+          const data = await d.json()
+          setDocs(data.documents || [])
+        }
+      }
+    } catch {
+      setApiOnline(false)
+    }
+  }
+
+  useEffect(() => {
+    refreshBackendState()
+    const timer = setInterval(refreshBackendState, 15000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [activeChat.messages])
+
+  const uploadPdfFile = async (file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const resp = await fetch(`${API}/ingest`, { method: 'POST', body: formData })
+    if (!resp.ok) {
+      const errText = await resp.text()
+      throw new Error(errText || 'Upload failed')
+    }
+    return resp.json()
+  }
+
+  const handleModalUpload = async (files) => {
+    setUploadingModal(true)
+    try {
+      for (const file of files) {
+        const res = await uploadPdfFile(file)
+        showToast(`Indexed ${res.chunks_indexed} chunks from ${file.name}`)
+      }
+      await refreshBackendState()
+    } catch (err) {
+      showToast(`Upload failed: ${err.message}`)
+    } finally {
+      setUploadingModal(false)
+    }
+  }
+
+  const handleDeleteDoc = async (source) => {
+    try {
+      const resp = await fetch(`${API}/documents/${encodeURIComponent(source)}`, {
+        method: 'DELETE',
+      })
+      if (resp.ok) {
+        showToast(`Removed ${source}`)
+        await refreshBackendState()
+      }
+    } catch (err) {
+      showToast(`Delete failed: ${err.message}`)
+    }
+  }
+
+  const handleNewChat = () => {
+    const fresh = { id: makeId(), title: 'New Chat', messages: [] }
+    setChats((prev) => [fresh, ...prev])
+    setActiveChatId(fresh.id)
+  }
+
+  const handleDeleteChat = (id) => {
+    setChats((prev) => {
+      const next = prev.filter((c) => c.id !== id)
+      if (activeChatId === id && next.length) setActiveChatId(next[0].id)
+      return next
+    })
+  }
+
+  // Unified send: works for BOTH typed messages AND canned suggestion pills,
+  // submitting any attached PDFs together and clearing the composer immediately!
+  const handleSend = async (overrideText = null) => {
+    if (isStreaming) return
+
+    const filesToSend = [...attachedFiles]
+    const rawText = (overrideText !== null ? overrideText : input).trim()
+    const questionText =
+      rawText || (filesToSend.length ? 'Summarize the key points from the uploaded document.' : '')
+
+    if (!questionText) return
+
+    // Clear composer immediately just like ChatGPT / Gemini!
+    setInput('')
+    setAttachedFiles([])
+    setIsStreaming(true)
+
+    const chatId = activeChat.id
+    const botMsgId = makeId()
+    const attachmentNames = filesToSend.map((f) => f.name)
+
+    const userMsg = {
+      id: makeId(),
+      role: 'user',
+      content: questionText,
+      attachments: attachmentNames,
+      time: nowTime(),
+    }
+
+    const botPlaceholder = {
+      id: botMsgId,
+      role: 'assistant',
+      content: '',
+      status: filesToSend.length ? `Indexing ${filesToSend[0].name}…` : 'Connecting…',
+      sources: [],
+      streaming: true,
+      time: nowTime(),
+    }
+
+    setChats((prev) =>
+      prev.map((c) => {
+        if (c.id !== chatId) return c
+        const nextTitle =
+          c.title === 'New Chat'
+            ? questionText.slice(0, 30) + (questionText.length > 30 ? '…' : '')
+            : c.title
+        return { ...c, title: nextTitle, messages: [...c.messages, userMsg, botPlaceholder] }
+      })
+    )
+
+    const updateBot = (patch) => {
+      setChats((prev) =>
+        prev.map((c) => {
+          if (c.id !== chatId) return c
+          return {
+            ...c,
+            messages: c.messages.map((m) => (m.id === botMsgId ? { ...m, ...patch } : m)),
+          }
+        })
+      )
+    }
+
+    try {
+      // 1. Ingest attached PDFs first
+      for (const file of filesToSend) {
+        updateBot({ status: `Indexing ${file.name}…` })
+        const res = await uploadPdfFile(file)
+        showToast(`Indexed ${res.chunks_indexed} chunks from ${file.name}`)
+      }
+      if (filesToSend.length) await refreshBackendState()
+
+      // 2. Stream answer live via Fetch SSE
+      updateBot({ status: 'Searching documents…' })
+      const resp = await fetch(`${API}/chat/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: questionText }),
+      })
+
+      if (!resp.ok || !resp.body) {
+        throw new Error(await resp.text())
+      }
+
+      const reader = resp.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let accumulated = ''
+      let collectedSources = []
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const parts = buffer.split('\n\n')
+        buffer = parts.pop() || ''
+
+        for (const chunk of parts) {
+          const line = chunk.trim()
+          if (!line.startsWith('data: ')) continue
+          const evt = JSON.parse(line.slice(6))
+          if (evt.type === 'status') {
+            updateBot({ status: evt.message })
+          } else if (evt.type === 'sources') {
+            collectedSources = evt.sources || []
+          } else if (evt.type === 'token') {
+            accumulated += evt.text || ''
+            updateBot({ content: accumulated, status: '' })
+          } else if (evt.type === 'error') {
+            accumulated += `\n\nError: ${evt.message}`
+            updateBot({ content: accumulated })
+          }
+        }
+      }
+
+      updateBot({
+        content: accumulated.trim() || 'No response generated.',
+        sources: collectedSources,
+        streaming: false,
+        time: nowTime(),
+      })
+    } catch (err) {
+      updateBot({
+        content: `Could not complete request: ${err.message}`,
+        streaming: false,
+        time: nowTime(),
+      })
+    } finally {
+      setIsStreaming(false)
+    }
+  }
+
+  return (
+    <div className="relative flex h-screen w-screen overflow-hidden">
+      {/* Subtle studio grid behind center stage */}
+      <div className="studio-grid fixed inset-0 pointer-events-none z-0" />
+
+      {/* 60fps Expandable Glassmorphism Sidebar */}
+      <div className="relative z-20 h-full">
+        <Sidebar
+          expanded={sidebarExpanded}
+          onToggle={() => setSidebarExpanded((v) => !v)}
+          chats={chats}
+          activeChatId={activeChat.id}
+          onNewChat={handleNewChat}
+          onSelectChat={setActiveChatId}
+          onDeleteChat={handleDeleteChat}
+          onOpenDocs={() => setModal('docs')}
+          onOpenStatus={() => setModal('status')}
+          apiOnline={apiOnline}
+          docCount={docs.length}
+        />
+      </div>
+
+      {/* Main Chat Workspace */}
+      <main className="relative z-10 flex-1 flex flex-col h-full min-w-0">
+        {isEmpty ? (
+          /* Zero-Scroll Centered Hero Stage */
+          <div className="flex-1 flex flex-col items-center justify-center px-6 overflow-hidden">
+            <h1 className="text-center text-[2.2rem] font-bold leading-[1.18] tracking-[-0.03em] mb-0 animate-fade-up">
+              <span className="text-[#b6afa7] font-semibold">Ask Your</span>{' '}
+              <span className="text-[#1d1a18]">Documents</span>
+              <br />
+              <span className="text-[#b6afa7] font-semibold">Get</span>{' '}
+              <span className="text-[#1d1a18]">Verified Answers</span>
+            </h1>
+
+            <div className="w-full max-w-[520px] -my-1">
+              <CrystalOrb />
+            </div>
+
+            {/* 4 Frosted Suggestion Pills (Submit attached PDFs too!) */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 mb-4 max-w-[700px]">
+              {SUGGESTIONS.map((item) => {
+                const Icon = item.icon
+                return (
+                  <button
+                    key={item.label}
+                    onClick={() => handleSend(item.prompt)}
+                    disabled={isStreaming}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full
+                      bg-white/84 hover:bg-white border border-white
+                      shadow-[0_3px_12px_rgba(29,26,24,0.05),inset_0_1px_0_#ffffff]
+                      hover:border-[#ff4a1c]/35 hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(255,74,28,0.12)]
+                      text-[12.5px] font-medium text-[#1d1a18] transition-all cursor-pointer"
+                  >
+                    <Icon size={14} className="text-[#ff4a1c]" />
+                    <span>{item.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <Composer
+              value={input}
+              onChange={setInput}
+              attachedFiles={attachedFiles}
+              onAddFiles={(files) => setAttachedFiles((prev) => [...prev, ...files])}
+              onRemoveFile={(idx) =>
+                setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))
+              }
+              onSend={() => handleSend()}
+              disabled={isStreaming}
+            />
+          </div>
+        ) : (
+          /* Scrollable Active Conversation + Pinned Bottom Composer */
+          <>
+            <div className="flex-1 overflow-y-auto px-6 pt-6 pb-8">
+              <div className="max-w-[740px] mx-auto">
+                {activeChat.messages.map((msg) => (
+                  <MessageBubble key={msg.id} message={msg} />
+                ))}
+                <div ref={bottomRef} />
+              </div>
+            </div>
+
+            <div className="shrink-0 px-6 pb-5 pt-2">
+              <Composer
+                value={input}
+                onChange={setInput}
+                attachedFiles={attachedFiles}
+                onAddFiles={(files) => setAttachedFiles((prev) => [...prev, ...files])}
+                onRemoveFile={(idx) =>
+                  setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))
+                }
+                onSend={() => handleSend()}
+                disabled={isStreaming}
+              />
+            </div>
+          </>
+        )}
+      </main>
+
+      {/* Subtle Toast Notification */}
+      {toast && (
+        <div
+          className="fixed top-5 right-6 z-50 px-4 py-2.5 rounded-2xl
+            bg-[#1d1a18] text-[#faf9f6] text-[13px] font-medium
+            shadow-[0_12px_32px_rgba(29,26,24,0.22)] animate-fade-up"
+        >
+          {toast}
+        </div>
+      )}
+
+      {/* Modals */}
+      {modal === 'docs' && (
+        <KnowledgeBaseModal
+          docs={docs}
+          onUpload={handleModalUpload}
+          onDelete={handleDeleteDoc}
+          uploading={uploadingModal}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal === 'status' && (
+        <StatusModal
+          apiOnline={apiOnline}
+          docs={docs}
+          chatCount={chats.length}
+          onClose={() => setModal(null)}
+        />
+      )}
+    </div>
+  )
+}
