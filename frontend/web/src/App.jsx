@@ -247,7 +247,12 @@ export default function App() {
   const handleDeleteChat = (id) => {
     setChats((prev) => {
       const next = prev.filter((c) => c.id !== id)
-      if (activeChatId === id && next.length) setActiveChatId(next[0].id)
+      if (next.length === 0) {
+        const fresh = { id: makeId(), title: 'New Chat', messages: [] }
+        setActiveChatId(fresh.id)
+        return [fresh]
+      }
+      if (activeChatId === id) setActiveChatId(next[0].id)
       return next
     })
   }
