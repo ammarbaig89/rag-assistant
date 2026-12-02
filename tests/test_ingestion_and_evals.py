@@ -6,7 +6,7 @@ from langchain_core.documents import Document
 
 from backend.api.main import app
 from backend.ingestion.pdf_loader import compute_file_hash, build_chunk_ids, ingest_pdf
-from backend.rag.nodes import GradeResult, grade_documents
+from backend.rag.nodes import BatchGradeResult, extract_text, grade_documents
 from evals.evaluators import (
     exact_fact_present,
     abstention_quality,
@@ -29,7 +29,7 @@ def test_file_hash_and_chunk_ids_are_deterministic(tmp_path: Path):
     assert ids == [f"{h1[:16]}-chunk-0", f"{h1[:16]}-chunk-1", f"{h1[:16]}-chunk-2"]
 
 
-def test_ingest_pdf_uses_original_filename_and_deduplicates(tmp_path: Path, monkeypatch):
+def test_ingest_pdf_uses_original_filename_and_skips_duplicate_reembed(tmp_path: Path, monkeypatch):
     fake_pdf = tmp_path / "uuid_temp_name.pdf"
     fake_pdf.write_bytes(b"%PDF-1.4 dummy bytes")
 
@@ -40,44 +40,45 @@ def test_ingest_pdf_uses_original_filename_and_deduplicates(tmp_path: Path, monk
         def load(self):
             return [Document(page_content="Refunds are available within 14 days.", metadata={"page": 0})]
 
-    deleted_filters = []
+    stored_ids = []
     added_records = []
 
     class FakeStore:
-        def delete(self, where=None):
-            deleted_filters.append(where)
+        def get(self, where=None, include=None):
+            return {"ids": list(stored_ids)}
 
         def add_documents(self, docs, ids=None):
             added_records.append((docs, ids))
+            stored_ids.extend(ids or [])
 
     monkeypatch.setattr("backend.ingestion.pdf_loader.PyPDFLoader", FakeLoader)
     monkeypatch.setattr("backend.ingestion.pdf_loader.get_vector_store", lambda: FakeStore())
 
-    count = ingest_pdf(str(fake_pdf), original_filename="refund_policy.pdf")
-    assert count == 1
-    assert len(deleted_filters) == 1
-    assert "file_hash" in deleted_filters[0]
-
+    # First upload embeds and stores with real filename
+    count1 = ingest_pdf(str(fake_pdf), original_filename="refund_policy.pdf")
+    assert count1 == 1
+    assert len(added_records) == 1
     docs, ids = added_records[0]
     assert docs[0].metadata["source"] == "refund_policy.pdf"
-    assert len(ids) == 1
     assert ids[0].endswith("-chunk-0")
 
+    # Second upload of identical file skips re-embedding completely (0 extra API calls!)
+    count2 = ingest_pdf(str(fake_pdf), original_filename="refund_policy.pdf")
+    assert count2 == 1
+    assert len(added_records) == 1
 
-def test_grade_documents_uses_parallel_structured_batch(monkeypatch):
+
+def test_grade_documents_uses_single_call_batch_grading(monkeypatch):
     docs = [
         Document(page_content="Cancellation is free within 24 hours."),
         Document(page_content="Unrelated recipe for pancakes."),
     ]
 
     class FakeGrader:
-        def batch(self, inputs, config=None):
-            assert len(inputs) == 2
-            assert config == {"max_concurrency": 4}
-            return [
-                GradeResult(relevant=True, reason="Mentions cancellation policy."),
-                GradeResult(relevant=False, reason="Unrelated topic."),
-            ]
+        def invoke(self, payload):
+            assert "[0]" in payload["passages"]
+            assert "[1]" in payload["passages"]
+            return BatchGradeResult(relevant_indices=[0])
 
     monkeypatch.setattr("backend.rag.nodes.get_grader_chain", lambda: FakeGrader())
 
@@ -92,6 +93,14 @@ def test_grade_documents_uses_parallel_structured_batch(monkeypatch):
     )
     assert len(result["documents"]) == 1
     assert "24 hours" in result["documents"][0].page_content
+
+
+def test_extract_text_handles_gemini_content_blocks():
+    class FakeMsg:
+        content = [{"type": "text", "text": "Hello from Gemini", "extras": {"sig": "abc"}}]
+
+    assert extract_text(FakeMsg()) == "Hello from Gemini"
+    assert extract_text("Plain string") == "Plain string"
 
 
 def test_documents_list_and_delete_endpoints(monkeypatch):

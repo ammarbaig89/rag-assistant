@@ -22,18 +22,31 @@ def build_chunk_ids(file_hash: str, count: int) -> list[str]:
 
 
 def ingest_pdf(file_path: str, original_filename: str | None = None) -> int:
-    """Load a PDF, split into overlapping chunks with stable IDs & metadata, and upsert into ChromaDB."""
+    """Load a PDF, split into chunks with stable IDs, and upsert into ChromaDB.
+
+    Quota-friendly: if the exact file hash is already indexed, skips re-embedding completely.
+    """
     path = Path(file_path)
     if not path.exists() or path.suffix.lower() != ".pdf":
         raise ValueError("Provide an existing PDF file.")
 
     source_name = original_filename or path.name
     file_hash = compute_file_hash(path)
+    store = get_vector_store()
+
+    # Quota saver: skip embedding API calls if this exact PDF is already indexed
+    try:
+        existing = store.get(where={"file_hash": file_hash}, include=[])
+        existing_ids = existing.get("ids") or []
+        if existing_ids:
+            return len(existing_ids)
+    except Exception:
+        pass
 
     pages = PyPDFLoader(str(path)).load()
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=800,
-        chunk_overlap=120,
+        chunk_size=1000,
+        chunk_overlap=150,
         add_start_index=True,
     )
     chunks = splitter.split_documents(pages)
@@ -47,14 +60,6 @@ def ingest_pdf(file_path: str, original_filename: str | None = None) -> int:
         chunk.metadata["chunk_index"] = idx
 
     chunk_ids = build_chunk_ids(file_hash, len(chunks))
-    store = get_vector_store()
-
-    # Remove any prior chunks for the same file hash before re-indexing (idempotent re-uploads)
-    try:
-        store.delete(where={"file_hash": file_hash})
-    except Exception:
-        pass
-
     store.add_documents(chunks, ids=chunk_ids)
     return len(chunks)
 

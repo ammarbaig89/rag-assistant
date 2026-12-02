@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 from backend.core.config import CHAT_MODEL
 
@@ -53,7 +53,7 @@ class JudgeScore(BaseModel):
 
 
 def _get_judge_llm():
-    return ChatOpenAI(model=CHAT_MODEL, temperature=0, timeout=30, max_retries=2).with_structured_output(
+    return ChatGoogleGenerativeAI(model=CHAT_MODEL, timeout=30, max_retries=3).with_structured_output(
         JudgeScore
     )
 

@@ -11,8 +11,8 @@ def required(name: str) -> str:
     return value
 
 
-OPENAI_API_KEY = required("OPENAI_API_KEY")
-CHAT_MODEL = os.getenv("CHAT_MODEL", "gpt-4.1-mini")
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
+GOOGLE_API_KEY = required("GOOGLE_API_KEY")
+CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-3.5-flash-lite")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "models/gemini-embedding-001")
 CHROMA_PATH = os.getenv("CHROMA_PATH", "./chroma_db")
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "knowledge_base")
