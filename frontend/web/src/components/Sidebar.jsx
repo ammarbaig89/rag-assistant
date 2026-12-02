@@ -52,11 +52,11 @@ export default function Sidebar({
           shadow-[0_22px_54px_rgba(29,26,24,0.09),0_4px_18px_rgba(255,92,42,0.06),inset_0_1px_1px_rgba(255,255,255,0.92)]
           ${expanded ? 'w-[254px]' : 'w-[72px]'}`}
       >
-        {/* Single Floating Circular Edge Arrow (Smooth 180° Rotation) */}
+        {/* Single Floating Circular Edge Arrow (Centered Vertically, Smooth 180° Rotation) */}
         <button
           onClick={onToggle}
           aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="absolute -right-3.5 top-6 z-30 w-7 h-7 rounded-full flex items-center justify-center
+          className="absolute -right-3.5 top-1/2 -translate-y-1/2 z-30 w-7 h-7 rounded-full flex items-center justify-center
             bg-white/94 backdrop-blur-xl ring-1 ring-white text-[#1d1a18]
             shadow-[0_6px_18px_rgba(29,26,24,0.12),inset_0_1px_0_#ffffff]
             hover:scale-110 hover:text-[#ff4a1c] hover:ring-[#ff4a1c]/40
