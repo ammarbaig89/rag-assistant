@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import DatabaseSimulator from './DatabaseSimulator'
+import DatabaseSimulator, { DB_STEPS } from './DatabaseSimulator'
 import {
   X,
   Play,
@@ -18,7 +18,7 @@ import {
   Loader2,
   Circle,
   Workflow,
-  List,
+  ChevronDown,
 } from 'lucide-react'
 
 export const PIPELINE_STAGES = [
@@ -52,7 +52,7 @@ export const PIPELINE_STAGES = [
     tech: 'ChromaDB · Top k=6',
     title: '3. Find Matching Passages',
     simpleExplain:
-      'Searches ChromaDB by meaning (not just exact keywords) to pull the 6 most relevant paragraphs from your PDFs.',
+      'Searches ChromaDB by meaning (not just exact keywords) to pull the 6 most relevant paragraphs from your PDFs (scoped if you used @PDF).',
     icon: Search,
   },
   {
@@ -136,56 +136,16 @@ const TIER_STYLES = {
 function getNodeVisual(status) {
   switch (status) {
     case 'running':
-      return {
-        fill: '#ffffff',
-        stroke: '#ff4a1c',
-        strokeWidth: 2.4,
-        text: '#1d1a18',
-        sub: '#c2330c',
-        dot: '#ff4a1c',
-        pulse: true,
-      }
+      return { fill: '#ffffff', stroke: '#ff4a1c', strokeWidth: 2.4, text: '#1d1a18', sub: '#c2330c', dot: '#ff4a1c', pulse: true }
     case 'fallback':
-      return {
-        fill: '#fff4f0',
-        stroke: '#ff4a1c',
-        strokeWidth: 2,
-        text: '#9e2708',
-        sub: '#c2330c',
-        dot: '#ff4a1c',
-        pulse: false,
-      }
+      return { fill: '#fff4f0', stroke: '#ff4a1c', strokeWidth: 2, text: '#9e2708', sub: '#c2330c', dot: '#ff4a1c', pulse: false }
     case 'done':
     case 'active':
-      return {
-        fill: '#ffffff',
-        stroke: '#10b981',
-        strokeWidth: 2,
-        text: '#1d1a18',
-        sub: '#047857',
-        dot: '#10b981',
-        pulse: status === 'active',
-      }
+      return { fill: '#ffffff', stroke: '#10b981', strokeWidth: 2, text: '#1d1a18', sub: '#047857', dot: '#10b981', pulse: status === 'active' }
     case 'skipped':
-      return {
-        fill: 'rgba(255,255,255,0.45)',
-        stroke: 'rgba(29,26,24,0.12)',
-        strokeWidth: 1.2,
-        text: '#9a928a',
-        sub: '#b6afa7',
-        dot: '#cbd5e1',
-        pulse: false,
-      }
+      return { fill: 'rgba(255,255,255,0.45)', stroke: 'rgba(29,26,24,0.12)', strokeWidth: 1.2, text: '#9a928a', sub: '#b6afa7', dot: '#cbd5e1', pulse: false }
     default:
-      return {
-        fill: 'rgba(255,255,255,0.82)',
-        stroke: 'rgba(29,26,24,0.16)',
-        strokeWidth: 1.4,
-        text: '#1d1a18',
-        sub: '#7a736b',
-        dot: '#b6afa7',
-        pulse: false,
-      }
+      return { fill: 'rgba(255,255,255,0.82)', stroke: 'rgba(29,26,24,0.16)', strokeWidth: 1.4, text: '#1d1a18', sub: '#7a736b', dot: '#b6afa7', pulse: false }
   }
 }
 
@@ -251,12 +211,7 @@ function GraphNode({ id, x, y, w, h, traceState, selectedId, onSelect }) {
       : ''
 
   return (
-    <g
-      onClick={() => onSelect(id)}
-      className="cursor-pointer"
-      style={{ transition: 'transform 0.2s ease' }}
-    >
-      {/* Active outer glow */}
+    <g onClick={() => onSelect(id)} className="cursor-pointer">
       {vis.pulse && (
         <rect
           x={x - 4}
@@ -270,8 +225,6 @@ function GraphNode({ id, x, y, w, h, traceState, selectedId, onSelect }) {
           strokeWidth="5"
         />
       )}
-
-      {/* Main Glass Node Card */}
       <rect
         x={x}
         y={y}
@@ -282,11 +235,7 @@ function GraphNode({ id, x, y, w, h, traceState, selectedId, onSelect }) {
         stroke={isSelected ? '#1d1a18' : vis.stroke}
         strokeWidth={isSelected ? 2.2 : vis.strokeWidth}
       />
-
-      {/* Status dot */}
       <circle cx={x + 14} cy={y + 18} r={4} fill={vis.dot} />
-
-      {/* Node Title */}
       <text
         x={x + 25}
         y={y + 22}
@@ -297,8 +246,6 @@ function GraphNode({ id, x, y, w, h, traceState, selectedId, onSelect }) {
       >
         {meta.shortLabel}
       </text>
-
-      {/* Tech subtitle */}
       <text
         x={x + 14}
         y={y + 39}
@@ -309,8 +256,6 @@ function GraphNode({ id, x, y, w, h, traceState, selectedId, onSelect }) {
       >
         {meta.tech}
       </text>
-
-      {/* Right pill timing/status */}
       {rightTag && (
         <text
           x={x + w - 10}
@@ -337,19 +282,56 @@ export default function PipelineDrawer({
   onResetTrace,
   simulating,
 }) {
+  const [workflow, setWorkflow] = useState('rag') // 'rag' | 'db' | 'both'
+  const [format, setFormat] = useState('graph') // 'graph' | 'steps'
   const [scenario, setScenario] = useState('happy')
-  const [viewMode, setViewMode] = useState('graph') // 'graph' | 'list'
   const [selectedId, setSelectedId] = useState(null)
+  const [dbStepStates, setDbStepStates] = useState({})
+  const [dbSimRunning, setDbSimRunning] = useState(false)
 
   if (!open) return null
 
-  // Automatically highlight the currently running node, or fallback to user selection / 'retrieve'
   const runningId = PIPELINE_STAGES.find((s) => traceState[s.id]?.status === 'running')?.id
   const activeInspectId = runningId || selectedId || 'retrieve'
   const inspectMeta = STAGE_MAP[activeInspectId]
   const inspectLive = traceState[activeInspectId] || { status: 'idle', detail: '' }
 
-  // Helper to check if an edge should animate/highlight
+  const isAnySimulating = simulating || dbSimRunning
+
+  const runDbSim = async () => {
+    setDbSimRunning(true)
+    setDbStepStates({})
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+    try {
+      const ids = DB_STEPS.map((s) => s.id)
+      for (const id of ids) {
+        setDbStepStates((prev) => ({ ...prev, [id]: 'running' }))
+        await wait(440)
+        setDbStepStates((prev) => ({ ...prev, [id]: 'done' }))
+      }
+    } finally {
+      setDbSimRunning(false)
+    }
+  }
+
+  const handleUnifiedSimulate = async () => {
+    if (isAnySimulating) return
+    if (workflow === 'db') {
+      await runDbSim()
+    } else if (workflow === 'rag') {
+      await onRunSimulation(scenario)
+    } else {
+      // Run DB Indexing simulation first, then LangGraph RAG simulation!
+      await runDbSim()
+      await onRunSimulation(scenario)
+    }
+  }
+
+  const handleUnifiedReset = () => {
+    setDbStepStates({})
+    onResetTrace()
+  }
+
   const isEdgeActive = (fromId, toId) => {
     const a = traceState[fromId]?.status
     const b = traceState[toId]?.status
@@ -371,76 +353,254 @@ export default function PipelineDrawer({
     'Observability & Evaluation',
   ]
 
+  const renderRagSection = (compact = false) =>
+    format === 'graph' ? (
+      <div className={compact ? 'space-y-2.5' : 'space-y-2.5'}>
+        <svg
+          viewBox="0 0 398 555"
+          className="w-full h-auto shrink-0 select-none"
+          role="img"
+          aria-label="Live LangGraph RAG Architecture Flow"
+        >
+          <defs>
+            <marker id="arrow-idle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(29,26,24,0.24)" />
+            </marker>
+            <marker id="arrow-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+            </marker>
+            <marker id="arrow-fb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff4a1c" />
+            </marker>
+          </defs>
+
+          <rect x="6" y="4" width="386" height="82" rx="16" fill="rgba(255,255,255,0.42)" stroke="rgba(29,26,24,0.08)" strokeDasharray="4 4" />
+          <text x="18" y="21" fill="#6e6760" fontSize="9.5" fontWeight="700" letterSpacing="0.08em" fontFamily="Plus Jakarta Sans, sans-serif">
+            PHASE 1 · OFFLINE INDEXING (PDF UPLOAD)
+          </text>
+
+          <line x1="184" y1="54" x2="210" y2="54" stroke={edgeColor(isEdgeActive('upload', 'chunk_embed'))} strokeWidth="2" className={traceState.chunk_embed?.status === 'running' ? 'edge-flow' : ''} markerEnd={isEdgeActive('upload', 'chunk_embed') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'} />
+          <GraphNode id="upload" x={16} y={30} w={168} h={48} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+          <GraphNode id="chunk_embed" x={214} y={30} w={168} h={48} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+
+          <line x1="199" y1="86" x2="199" y2="112" stroke={edgeColor(traceState.retrieve?.status && traceState.retrieve?.status !== 'idle')} strokeWidth="2" strokeDasharray="4 3" markerEnd={traceState.retrieve?.status && traceState.retrieve?.status !== 'idle' ? 'url(#arrow-ok)' : 'url(#arrow-idle)'} />
+
+          <rect x="6" y="102" width="386" height="368" rx="18" fill="rgba(255,255,255,0.46)" stroke="rgba(255,74,28,0.16)" />
+          <text x="18" y="119" fill="#c2330c" fontSize="9.5" fontWeight="700" letterSpacing="0.08em" fontFamily="Plus Jakarta Sans, sans-serif">
+            PHASE 2 · LANGGRAPH CORRECTIVE RAG STATE MACHINE
+          </text>
+
+          <line x1="199" y1="178" x2="199" y2="198" stroke={edgeColor(isEdgeActive('retrieve', 'grade'))} strokeWidth="2" className={traceState.grade?.status === 'running' ? 'edge-flow' : ''} markerEnd={isEdgeActive('retrieve', 'grade') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'} />
+          <line x1="199" y1="250" x2="199" y2="270" stroke={edgeColor(isEdgeActive('grade', 'router'))} strokeWidth="2" markerEnd={isEdgeActive('grade', 'router') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'} />
+
+          <path d="M 150 322 C 150 345, 102 345, 102 394" fill="none" stroke={edgeColor(isEdgeActive('router', 'generate'))} strokeWidth="2" className={traceState.generate?.status === 'running' ? 'edge-flow' : ''} markerEnd={isEdgeActive('router', 'generate') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'} />
+          <text x="76" y="356" fill="#047857" fontSize="9.5" fontWeight="700" fontFamily="Plus Jakarta Sans, sans-serif">YES · Grounded</text>
+
+          <path d="M 248 322 C 248 338, 294 338, 294 352" fill="none" stroke={edgeColor(traceState.rewrite?.status === 'running' || traceState.rewrite?.status === 'done', true)} strokeWidth="2" className={traceState.rewrite?.status === 'running' ? 'edge-flow' : ''} markerEnd={traceState.rewrite?.status === 'running' || traceState.rewrite?.status === 'done' ? 'url(#arrow-fb)' : 'url(#arrow-idle)'} />
+          <text x="252" y="341" fill="#c2330c" fontSize="9.2" fontWeight="700" fontFamily="Plus Jakarta Sans, sans-serif">NO · Retry &lt; 1</text>
+
+          <path d="M 378 378 C 392 378, 392 154, 306 154" fill="none" stroke={edgeColor(traceState.rewrite?.status === 'done', true)} strokeWidth="1.8" strokeDasharray="4 4" className={traceState.rewrite?.status === 'running' ? 'edge-flow' : ''} markerEnd={traceState.rewrite?.status === 'done' ? 'url(#arrow-fb)' : 'url(#arrow-idle)'} />
+          <line x1="294" y1="402" x2="294" y2="416" stroke={edgeColor(traceState.abstain?.status === 'fallback', true)} strokeWidth="2" markerEnd={traceState.abstain?.status === 'fallback' ? 'url(#arrow-fb)' : 'url(#arrow-idle)'} />
+
+          <GraphNode id="retrieve" x={94} y={130} w={210} h={48} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+          <GraphNode id="grade" x={94} y={202} w={210} h={48} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+          <GraphNode id="router" x={108} y={274} w={182} h={48} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+          <GraphNode id="generate" x={18} y={398} w={172} h={56} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+          <GraphNode id="rewrite" x={210} y={354} w={168} h={48} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+          <GraphNode id="abstain" x={210} y={418} w={168} h={44} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+
+          <line x1="199" y1="470" x2="199" y2="494" stroke={edgeColor(traceState.langsmith?.status === 'active' || traceState.langsmith?.status === 'done')} strokeWidth="1.8" strokeDasharray="4 4" markerEnd={traceState.langsmith?.status === 'active' || traceState.langsmith?.status === 'done' ? 'url(#arrow-ok)' : 'url(#arrow-idle)'} />
+          <GraphNode id="langsmith" x={44} y={496} w={310} h={48} traceState={traceState} selectedId={activeInspectId} onSelect={setSelectedId} />
+        </svg>
+
+        <div className="p-3.5 rounded-2xl bg-white/92 border border-white shadow-[0_10px_28px_rgba(29,26,24,0.06)]">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex items-center gap-2">
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${TIER_STYLES[inspectMeta.tier]}`}>
+                {inspectMeta.tier}
+              </span>
+              <span className="text-[12.5px] font-bold text-[#1d1a18]">{inspectMeta.title}</span>
+            </div>
+            <StatusBadge status={inspectLive.status} ms={inspectLive.ms} />
+          </div>
+          {inspectLive.detail && (
+            <div className="mb-2 px-2.5 py-1.5 rounded-xl bg-[#f4f3ee] font-mono-code text-[11px] text-[#1d1a18]">
+              {inspectLive.detail}
+            </div>
+          )}
+          <p className="text-[12px] text-[#5e5852] leading-relaxed m-0">{inspectMeta.simpleExplain}</p>
+          {inspectMeta.id === 'langsmith' && (
+            <a
+              href="https://smith.langchain.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 mt-2 text-[11.5px] font-semibold text-[#c2330c] hover:underline"
+            >
+              <span>Open Live Traces in LangSmith</span>
+              <ExternalLink size={12} />
+            </a>
+          )}
+        </div>
+      </div>
+    ) : (
+      <div className="space-y-4">
+        {phases.map((phase) => {
+          const items = PIPELINE_STAGES.filter((s) => s.phase === phase)
+          return (
+            <div key={phase}>
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6e6760] mb-2 px-1">
+                {phase}
+              </div>
+              <div className="space-y-2">
+                {items.map((stage) => {
+                  const Icon = stage.icon
+                  const live = traceState[stage.id] || { status: 'idle', detail: '' }
+                  const isRunning = live.status === 'running'
+                  const isFallback = live.status === 'fallback'
+                  const isDone = live.status === 'done' || live.status === 'active'
+                  const isSkipped = live.status === 'skipped'
+
+                  return (
+                    <div
+                      key={stage.id}
+                      className={`p-3 rounded-2xl border transition-all duration-200 ${
+                        isRunning
+                          ? 'bg-white border-[#ff4a1c]/55 shadow-[0_8px_22px_rgba(255,74,28,0.14)]'
+                          : isFallback
+                          ? 'bg-[#fff5f2] border-[#ff4a1c]/40 shadow-xs'
+                          : isDone
+                          ? 'bg-white/92 border-emerald-500/30 shadow-xs'
+                          : isSkipped
+                          ? 'bg-white/40 border-[#1d1a18]/6 opacity-60'
+                          : 'bg-white/65 border-white/90'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div
+                            className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center ${
+                              isRunning || isFallback
+                                ? 'bg-[#ff4a1c]/14 text-[#c2330c]'
+                                : isDone
+                                ? 'bg-emerald-500/12 text-emerald-700'
+                                : 'bg-[#1d1a18]/6 text-[#5e5852]'
+                            }`}
+                          >
+                            <Icon size={14} />
+                          </div>
+                          <div className="text-[12.5px] font-bold text-[#1d1a18] leading-tight">
+                            {stage.title}
+                          </div>
+                        </div>
+                        <StatusBadge status={live.status} ms={live.ms} />
+                      </div>
+                      <p className="text-[11.5px] text-[#6e6760] m-0 mt-1.5 leading-snug">
+                        {live.detail || stage.simpleExplain}
+                      </p>
+                      <div className="mt-2 flex items-center justify-between">
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${TIER_STYLES[stage.tier]}`}>
+                          {stage.tier} · {stage.tech}
+                        </span>
+                        {stage.id === 'langsmith' && (
+                          <a
+                            href="https://smith.langchain.com/"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#c2330c] hover:underline"
+                          >
+                            <span>Open LangSmith</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+
   return (
     <aside
-      className="h-full w-[430px] shrink-0 flex flex-col border-l border-white/90
-        backdrop-blur-2xl bg-gradient-to-b from-white/80 via-[#f9f8f4]/72 to-[#fff7f2]/76
-        shadow-[-10px_0_36px_rgba(29,26,24,0.06)] animate-fade-up z-20"
+      className={`h-full shrink-0 flex flex-col border-l border-white/90
+        backdrop-blur-2xl bg-gradient-to-b from-white/82 via-[#f9f8f4]/72 to-[#fff7f2]/78
+        shadow-[-10px_0_36px_rgba(29,26,24,0.06)] animate-fade-up z-20 transition-[width] duration-300 ${
+          workflow === 'both' ? 'w-[540px]' : 'w-[430px]'
+        }`}
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-[#1d1a18]/8 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
             <Workflow size={16} className="text-[#ff4a1c]" />
-            <h2 className="text-[14.5px] font-bold text-[#1d1a18] m-0">
-              LangGraph RAG Architecture
-            </h2>
+            <h2 className="text-[14.5px] font-bold text-[#1d1a18] m-0">Pipeline Workflows</h2>
           </div>
           <p className="text-[11px] text-[#6e6760] m-0 mt-0.5">
-            Live node-state flow · click any node to inspect
+            Inspect LangGraph &amp; ChromaDB live in Graph or Steps format
           </p>
         </div>
-
-        <div className="flex items-center gap-1.5">
-          {/* Graph / DB Flow / Steps View Switch */}
-          <div className="flex bg-[#1d1a18]/6 p-0.5 rounded-lg">
-            <button
-              onClick={() => setViewMode('graph')}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all ${
-                viewMode === 'graph'
-                  ? 'bg-white text-[#1d1a18] shadow-xs'
-                  : 'text-[#6e6760] hover:text-[#1d1a18]'
-              }`}
-            >
-              <Workflow size={12} />
-              Graph
-            </button>
-            <button
-              onClick={() => setViewMode('db')}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all ${
-                viewMode === 'db'
-                  ? 'bg-white text-[#1d1a18] shadow-xs'
-                  : 'text-[#6e6760] hover:text-[#1d1a18]'
-              }`}
-            >
-              <Database size={12} />
-              DB Flow
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all ${
-                viewMode === 'list'
-                  ? 'bg-white text-[#1d1a18] shadow-xs'
-                  : 'text-[#6e6760] hover:text-[#1d1a18]'
-              }`}
-            >
-              <List size={12} />
-              Steps
-            </button>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[#1d1a18]/8 text-[#6e6760] cursor-pointer"
-          >
-            <X size={15} />
-          </button>
-        </div>
+        <button
+          onClick={onClose}
+          className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[#1d1a18]/8 text-[#6e6760] cursor-pointer"
+        >
+          <X size={15} />
+        </button>
       </div>
 
-      {/* Scenario & Async Simulation Controls (Graph & Steps views) */}
-      {viewMode !== 'db' && (
-        <div className="px-4 py-2.5 border-b border-[#1d1a18]/8 bg-white/45 flex flex-col gap-2">
+      {/* Two Clean Frosted Dropdown Selectors: Workflow + Format */}
+      <div className="px-4 py-2.5 border-b border-[#1d1a18]/8 bg-white/50 space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#6e6760] mb-1">
+              Workflow
+            </label>
+            <div className="relative">
+              <select
+                value={workflow}
+                onChange={(e) => setWorkflow(e.target.value)}
+                className="w-full appearance-none pl-3 pr-8 py-1.5 rounded-xl text-[12px] font-semibold text-[#1d1a18]
+                  bg-white/92 border border-[#1d1a18]/10 shadow-xs outline-none
+                  focus:border-[#ff4a1c]/50 cursor-pointer"
+              >
+                <option value="rag">LangGraph RAG Flow</option>
+                <option value="db">ChromaDB Storage Flow</option>
+                <option value="both">Both Flows Together</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6e6760] pointer-events-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#6e6760] mb-1">
+              Display Format
+            </label>
+            <div className="relative">
+              <select
+                value={format}
+                onChange={(e) => setFormat(e.target.value)}
+                className="w-full appearance-none pl-3 pr-8 py-1.5 rounded-xl text-[12px] font-semibold text-[#1d1a18]
+                  bg-white/92 border border-[#1d1a18]/10 shadow-xs outline-none
+                  focus:border-[#ff4a1c]/50 cursor-pointer"
+              >
+                <option value="graph">Graph View (Nodes)</option>
+                <option value="steps">Steps View (Details)</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6e6760] pointer-events-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Scenario Pills (when LangGraph or Both is selected) */}
+        {workflow !== 'db' && (
           <div className="flex items-center gap-1.5">
             {[
               { id: 'happy', label: 'Core Flow' },
@@ -450,7 +610,7 @@ export default function PipelineDrawer({
               <button
                 key={opt.id}
                 onClick={() => setScenario(opt.id)}
-                disabled={simulating}
+                disabled={isAnySimulating}
                 className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                   scenario === opt.id
                     ? 'bg-[#1d1a18] text-white shadow-xs'
@@ -461,486 +621,70 @@ export default function PipelineDrawer({
               </button>
             ))}
           </div>
+        )}
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onRunSimulation(scenario)}
-              disabled={simulating}
-              className="flex-1 py-1.5 px-3 rounded-xl text-[12px] font-semibold text-white
-                bg-gradient-to-r from-[#ff5526] to-[#ff7c50] shadow-[0_6px_16px_rgba(255,74,28,0.24)]
-                hover:brightness-105 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Play size={12} fill="currentColor" />
-              <span>{simulating ? 'Simulating Live Flow…' : 'Simulate Async Flow'}</span>
-            </button>
-            <button
-              onClick={onResetTrace}
-              disabled={simulating}
-              className="p-1.5 rounded-xl bg-white/85 border border-[#1d1a18]/8 text-[#5e5852] hover:text-[#1d1a18] cursor-pointer"
-            >
-              <RotateCcw size={14} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {viewMode === 'db' ? (
-        <DatabaseSimulator docs={docs} />
-      ) : viewMode === 'graph' ? (
-        <div className="flex-1 flex flex-col overflow-y-auto px-3 py-3">
-          {/* Interactive Visual Node-and-Edge LangGraph Diagram */}
-          <svg
-            viewBox="0 0 398 555"
-            className="w-full h-auto shrink-0 select-none"
-            role="img"
-            aria-label="Live LangGraph RAG Architecture Flow"
+        {/* Unified Async Simulation Button */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleUnifiedSimulate}
+            disabled={isAnySimulating}
+            className="flex-1 py-1.5 px-3 rounded-xl text-[12px] font-semibold text-white
+              bg-gradient-to-r from-[#ff5526] to-[#ff7c50] shadow-[0_6px_16px_rgba(255,74,28,0.24)]
+              hover:brightness-105 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <defs>
-              <marker
-                id="arrow-idle"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(29,26,24,0.24)" />
-              </marker>
-              <marker
-                id="arrow-ok"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
-              </marker>
-              <marker
-                id="arrow-fb"
-                viewBox="0 0 10 10"
-                refX="8"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff4a1c" />
-              </marker>
-            </defs>
-
-            {/* Zone 1 Background: Offline PDF Indexing */}
-            <rect
-              x="6"
-              y="4"
-              width="386"
-              height="82"
-              rx="16"
-              fill="rgba(255,255,255,0.42)"
-              stroke="rgba(29,26,24,0.08)"
-              strokeDasharray="4 4"
-            />
-            <text
-              x="18"
-              y="21"
-              fill="#6e6760"
-              fontSize="9.5"
-              fontWeight="700"
-              letterSpacing="0.08em"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-            >
-              PHASE 1 · OFFLINE INDEXING (WHEN PDF UPLOADED)
-            </text>
-
-            {/* Indexing Edge: Upload -> Chunk & Embed */}
-            <line
-              x1="184"
-              y1="54"
-              x2="210"
-              y2="54"
-              stroke={edgeColor(isEdgeActive('upload', 'chunk_embed'))}
-              strokeWidth="2"
-              className={traceState.chunk_embed?.status === 'running' ? 'edge-flow' : ''}
-              markerEnd={
-                isEdgeActive('upload', 'chunk_embed') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'
-              }
-            />
-
-            <GraphNode
-              id="upload"
-              x={16}
-              y={30}
-              w={168}
-              h={48}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-            <GraphNode
-              id="chunk_embed"
-              x={214}
-              y={30}
-              w={168}
-              h={48}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-
-            {/* Connector from ChromaDB into Online Graph */}
-            <line
-              x1="199"
-              y1="86"
-              x2="199"
-              y2="112"
-              stroke={edgeColor(traceState.retrieve?.status && traceState.retrieve?.status !== 'idle')}
-              strokeWidth="2"
-              strokeDasharray="4 3"
-              markerEnd={
-                traceState.retrieve?.status && traceState.retrieve?.status !== 'idle'
-                  ? 'url(#arrow-ok)'
-                  : 'url(#arrow-idle)'
-              }
-            />
-
-            {/* Zone 2 Background: Online LangGraph Corrective RAG */}
-            <rect
-              x="6"
-              y="102"
-              width="386"
-              height="368"
-              rx="18"
-              fill="rgba(255,255,255,0.46)"
-              stroke="rgba(255,74,28,0.16)"
-            />
-            <text
-              x="18"
-              y="119"
-              fill="#c2330c"
-              fontSize="9.5"
-              fontWeight="700"
-              letterSpacing="0.08em"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-            >
-              PHASE 2 · LANGGRAPH CORRECTIVE RAG STATE MACHINE
-            </text>
-
-            {/* Retrieve -> Grade */}
-            <line
-              x1="199"
-              y1="178"
-              x2="199"
-              y2="198"
-              stroke={edgeColor(isEdgeActive('retrieve', 'grade'))}
-              strokeWidth="2"
-              className={traceState.grade?.status === 'running' ? 'edge-flow' : ''}
-              markerEnd={
-                isEdgeActive('retrieve', 'grade') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'
-              }
-            />
-
-            {/* Grade -> Router */}
-            <line
-              x1="199"
-              y1="250"
-              x2="199"
-              y2="270"
-              stroke={edgeColor(isEdgeActive('grade', 'router'))}
-              strokeWidth="2"
-              markerEnd={
-                isEdgeActive('grade', 'router') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'
-              }
-            />
-
-            {/* Router -> Generate (YES Core Path - Left) */}
-            <path
-              d="M 150 322 C 150 345, 102 345, 102 394"
-              fill="none"
-              stroke={edgeColor(isEdgeActive('router', 'generate'))}
-              strokeWidth="2"
-              className={traceState.generate?.status === 'running' ? 'edge-flow' : ''}
-              markerEnd={
-                isEdgeActive('router', 'generate') ? 'url(#arrow-ok)' : 'url(#arrow-idle)'
-              }
-            />
-            <text
-              x="76"
-              y="356"
-              fill="#047857"
-              fontSize="9.5"
-              fontWeight="700"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-            >
-              YES · Grounded
-            </text>
-
-            {/* Router -> Rewrite (NO Fallback 1 - Right) */}
-            <path
-              d="M 248 322 C 248 338, 294 338, 294 352"
-              fill="none"
-              stroke={edgeColor(traceState.rewrite?.status === 'running' || traceState.rewrite?.status === 'done', true)}
-              strokeWidth="2"
-              className={traceState.rewrite?.status === 'running' ? 'edge-flow' : ''}
-              markerEnd={
-                traceState.rewrite?.status === 'running' || traceState.rewrite?.status === 'done'
-                  ? 'url(#arrow-fb)'
-                  : 'url(#arrow-idle)'
-              }
-            />
-            <text
-              x="252"
-              y="341"
-              fill="#c2330c"
-              fontSize="9.2"
-              fontWeight="700"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-            >
-              NO · Retry &lt; 1
-            </text>
-
-            {/* Rewrite Loop-Back Arrow up to Retrieve! */}
-            <path
-              d="M 378 378 C 392 378, 392 154, 306 154"
-              fill="none"
-              stroke={edgeColor(traceState.rewrite?.status === 'done', true)}
-              strokeWidth="1.8"
-              strokeDasharray="4 4"
-              className={traceState.rewrite?.status === 'running' ? 'edge-flow' : ''}
-              markerEnd={
-                traceState.rewrite?.status === 'done' ? 'url(#arrow-fb)' : 'url(#arrow-idle)'
-              }
-            />
-
-            {/* Rewrite -> Safe Abstain (Still NO Fallback 2) */}
-            <line
-              x1="294"
-              y1="402"
-              x2="294"
-              y2="416"
-              stroke={edgeColor(traceState.abstain?.status === 'fallback', true)}
-              strokeWidth="2"
-              markerEnd={
-                traceState.abstain?.status === 'fallback' ? 'url(#arrow-fb)' : 'url(#arrow-idle)'
-              }
-            />
-
-            {/* Online LangGraph Nodes */}
-            <GraphNode
-              id="retrieve"
-              x={94}
-              y={130}
-              w={210}
-              h={48}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-            <GraphNode
-              id="grade"
-              x={94}
-              y={202}
-              w={210}
-              h={48}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-            <GraphNode
-              id="router"
-              x={108}
-              y={274}
-              w={182}
-              h={48}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-            <GraphNode
-              id="generate"
-              x={18}
-              y={398}
-              w={172}
-              h={56}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-            <GraphNode
-              id="rewrite"
-              x={210}
-              y={354}
-              w={168}
-              h={48}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-            <GraphNode
-              id="abstain"
-              x={210}
-              y={418}
-              w={168}
-              h={44}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-
-            {/* Zone 3: LangSmith Observability Bar */}
-            <line
-              x1="199"
-              y1="470"
-              x2="199"
-              y2="494"
-              stroke={edgeColor(traceState.langsmith?.status === 'active' || traceState.langsmith?.status === 'done')}
-              strokeWidth="1.8"
-              strokeDasharray="4 4"
-              markerEnd={
-                traceState.langsmith?.status === 'active' || traceState.langsmith?.status === 'done'
-                  ? 'url(#arrow-ok)'
-                  : 'url(#arrow-idle)'
-              }
-            />
-            <GraphNode
-              id="langsmith"
-              x={44}
-              y={496}
-              w={310}
-              h={48}
-              traceState={traceState}
-              selectedId={activeInspectId}
-              onSelect={setSelectedId}
-            />
-          </svg>
-
-          {/* Plain-English Live Node Inspector Card */}
-          <div className="mt-2 p-3.5 rounded-2xl bg-white/92 border border-white shadow-[0_10px_28px_rgba(29,26,24,0.06)]">
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    TIER_STYLES[inspectMeta.tier]
-                  }`}
-                >
-                  {inspectMeta.tier}
-                </span>
-                <span className="text-[13px] font-bold text-[#1d1a18]">
-                  {inspectMeta.title}
-                </span>
-              </div>
-              <StatusBadge status={inspectLive.status} ms={inspectLive.ms} />
-            </div>
-
-            {inspectLive.detail && (
-              <div className="mb-2 px-2.5 py-1.5 rounded-xl bg-[#f4f3ee] font-mono-code text-[11px] text-[#1d1a18]">
-                {inspectLive.detail}
-              </div>
-            )}
-
-            <p className="text-[12px] text-[#5e5852] leading-relaxed m-0">
-              {inspectMeta.simpleExplain}
-            </p>
-
-            {inspectMeta.id === 'langsmith' && (
-              <a
-                href="https://smith.langchain.com/"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 mt-2 text-[11.5px] font-semibold text-[#c2330c] hover:underline"
-              >
-                <span>Open Live Traces in LangSmith</span>
-                <ExternalLink size={12} />
-              </a>
-            )}
-          </div>
+            <Play size={12} fill="currentColor" />
+            <span>
+              {isAnySimulating
+                ? 'Simulating Async Flow…'
+                : workflow === 'both'
+                ? 'Simulate Complete DB + RAG Flow'
+                : workflow === 'db'
+                ? 'Simulate ChromaDB Flow'
+                : 'Simulate LangGraph Flow'}
+            </span>
+          </button>
+          <button
+            onClick={handleUnifiedReset}
+            disabled={isAnySimulating}
+            className="p-1.5 rounded-xl bg-white/85 border border-[#1d1a18]/8 text-[#5e5852] hover:text-[#1d1a18] cursor-pointer"
+          >
+            <RotateCcw size={14} />
+          </button>
         </div>
+      </div>
+
+      {/* Main Scrollable Workflow Canvas */}
+      {workflow === 'db' ? (
+        <DatabaseSimulator docs={docs} format={format} stepStates={dbStepStates} />
+      ) : workflow === 'rag' ? (
+        <div className="flex-1 overflow-y-auto px-3.5 py-3">{renderRagSection()}</div>
       ) : (
-        /* Detailed Step-by-Step List View */
-        <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
-          {phases.map((phase) => {
-            const items = PIPELINE_STAGES.filter((s) => s.phase === phase)
-            return (
-              <div key={phase}>
-                <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6e6760] mb-2 px-1">
-                  {phase}
-                </div>
-                <div className="space-y-2">
-                  {items.map((stage) => {
-                    const Icon = stage.icon
-                    const live = traceState[stage.id] || { status: 'idle', detail: '' }
-                    const isRunning = live.status === 'running'
-                    const isFallback = live.status === 'fallback'
-                    const isDone = live.status === 'done' || live.status === 'active'
-                    const isSkipped = live.status === 'skipped'
+        /* Both Workflows Together — Unified End-to-End DB + LangGraph View */
+        <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-5">
+          <div>
+            <div className="flex items-center gap-1.5 mb-2 px-1">
+              <Database size={14} className="text-emerald-700" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-emerald-800">
+                1 · ChromaDB Storage &amp; Vector Workflow
+              </span>
+            </div>
+            <DatabaseSimulator
+              docs={docs}
+              format={format}
+              stepStates={dbStepStates}
+              compact
+            />
+          </div>
 
-                    return (
-                      <div
-                        key={stage.id}
-                        className={`p-3 rounded-2xl border transition-all duration-200 ${
-                          isRunning
-                            ? 'bg-white border-[#ff4a1c]/55 shadow-[0_8px_22px_rgba(255,74,28,0.14)]'
-                            : isFallback
-                            ? 'bg-[#fff5f2] border-[#ff4a1c]/40 shadow-xs'
-                            : isDone
-                            ? 'bg-white/92 border-emerald-500/30 shadow-xs'
-                            : isSkipped
-                            ? 'bg-white/40 border-[#1d1a18]/6 opacity-60'
-                            : 'bg-white/65 border-white/90'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div
-                              className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center ${
-                                isRunning || isFallback
-                                  ? 'bg-[#ff4a1c]/14 text-[#c2330c]'
-                                  : isDone
-                                  ? 'bg-emerald-500/12 text-emerald-700'
-                                  : 'bg-[#1d1a18]/6 text-[#5e5852]'
-                              }`}
-                            >
-                              <Icon size={14} />
-                            </div>
-                            <div className="text-[12.5px] font-bold text-[#1d1a18] leading-tight">
-                              {stage.title}
-                            </div>
-                          </div>
-                          <StatusBadge status={live.status} ms={live.ms} />
-                        </div>
-
-                        <p className="text-[11.5px] text-[#6e6760] m-0 mt-1.5 leading-snug">
-                          {live.detail || stage.simpleExplain}
-                        </p>
-
-                        <div className="mt-2 flex items-center justify-between">
-                          <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                              TIER_STYLES[stage.tier]
-                            }`}
-                          >
-                            {stage.tier} · {stage.tech}
-                          </span>
-                          {stage.id === 'langsmith' && (
-                            <a
-                              href="https://smith.langchain.com/"
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#c2330c] hover:underline"
-                            >
-                              <span>Open LangSmith</span>
-                              <ExternalLink size={11} />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })}
+          <div className="border-t border-[#1d1a18]/10 pt-4">
+            <div className="flex items-center gap-1.5 mb-2 px-1">
+              <Workflow size={14} className="text-[#ff4a1c]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#c2330c]">
+                2 · LangGraph Corrective RAG Workflow
+              </span>
+            </div>
+            {renderRagSection(true)}
+          </div>
         </div>
       )}
     </aside>
