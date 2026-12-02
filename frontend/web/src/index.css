@@ -118,6 +118,127 @@ body,
   animation: dashFlow 0.7s linear infinite;
 }
 
+/* Smooth GPU-composited ambient glass floating & drift animations */
+@keyframes glassDriftA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(42px, 28px, 0) scale(1.06);
+  }
+}
+
+@keyframes glassDriftB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-38px, 34px, 0) scale(1.05);
+  }
+}
+
+@keyframes glassDriftC {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(26px, -28px, 0) scale(1.07);
+  }
+}
+
+@keyframes glassFloatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) rotate(calc(var(--rot, 0deg) + 2.2deg));
+  }
+}
+
+@keyframes glassFloatMed {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translate3d(10px, -14px, 0) rotate(calc(var(--rot, 0deg) - 2deg));
+  }
+}
+
+@keyframes glassFloatReverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translate3d(-10px, 16px, 0) rotate(calc(var(--rot, 0deg) - 2.4deg));
+  }
+}
+
+@keyframes glassFloatBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6px, -15px, 0) scale(1.03);
+  }
+}
+
+@keyframes glassMote {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate3d(8px, -22px, 0) scale(1.15);
+  }
+}
+
+.glass-drift-a {
+  animation: glassDriftA 22s ease-in-out infinite;
+}
+.glass-drift-b {
+  animation: glassDriftB 26s ease-in-out infinite;
+}
+.glass-drift-c {
+  animation: glassDriftC 24s ease-in-out infinite;
+}
+.glass-float-slow {
+  animation: glassFloatSlow 13s ease-in-out infinite;
+}
+.glass-float-med {
+  animation: glassFloatMed 11s ease-in-out infinite;
+}
+.glass-float-reverse {
+  animation: glassFloatReverse 14s ease-in-out infinite;
+}
+.glass-float-bob {
+  animation: glassFloatBob 9.5s ease-in-out infinite;
+}
+.glass-mote {
+  animation: glassMote 10s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-drift-a,
+  .glass-drift-b,
+  .glass-drift-c,
+  .glass-float-slow,
+  .glass-float-med,
+  .glass-float-reverse,
+  .glass-float-bob,
+  .glass-mote {
+    animation: none;
+  }
+}
+
 .stream-cursor {
   display: inline-block;
   width: 7px;

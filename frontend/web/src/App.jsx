@@ -5,6 +5,7 @@ import CrystalOrb from './components/CrystalOrb'
 import MessageBubble from './components/MessageBubble'
 import Composer from './components/Composer'
 import PipelineDrawer from './components/PipelineDrawer'
+import AmbientGlassBackdrop from './components/AmbientGlassBackdrop'
 import { KnowledgeBaseModal, HistoryModal, StatusModal } from './components/Modals'
 
 const API = 'http://127.0.0.1:8000'
@@ -449,7 +450,8 @@ export default function App() {
 
   return (
     <div className="relative flex h-screen w-screen overflow-hidden">
-      {/* Subtle studio grid + fine matte-stone grain */}
+      {/* Floating spatial frosted-glass background + studio grid + fine matte-stone grain */}
+      <AmbientGlassBackdrop dimmed={!isEmpty} />
       <div className="studio-grid fixed inset-0 pointer-events-none z-0" />
       <div className="stone-grain fixed inset-0 pointer-events-none z-0" />
 
