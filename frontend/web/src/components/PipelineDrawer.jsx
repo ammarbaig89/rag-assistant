@@ -373,11 +373,7 @@ export default function PipelineDrawer({
     if (isAnySimulating) return
     if (workflow === 'db') {
       await runDbSim()
-    } else if (workflow === 'rag') {
-      await onRunSimulation(scenario)
     } else {
-      // Run DB Indexing simulation first, then LangGraph RAG simulation!
-      await runDbSim()
       await onRunSimulation(scenario)
     }
   }
@@ -580,11 +576,9 @@ export default function PipelineDrawer({
 
   return (
     <aside
-      className={`h-full shrink-0 flex flex-col border-l border-white/90
+      className="w-[430px] h-full shrink-0 flex flex-col border-l border-white/90
         backdrop-blur-2xl bg-gradient-to-b from-white/82 via-[#f9f8f4]/72 to-[#fff7f2]/78
-        shadow-[-10px_0_36px_rgba(29,26,24,0.06)] animate-fade-up z-20 transition-[width] duration-300 ${
-          workflow === 'both' ? 'w-[540px]' : 'w-[430px]'
-        }`}
+        shadow-[-10px_0_36px_rgba(29,26,24,0.06)] animate-fade-up z-20"
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-[#1d1a18]/8 flex items-center justify-between">
@@ -622,7 +616,6 @@ export default function PipelineDrawer({
               >
                 <option value="rag">LangGraph RAG Flow</option>
                 <option value="db">ChromaDB Storage Flow</option>
-                <option value="both">Both Flows Together</option>
               </select>
               <ChevronDown
                 size={14}
@@ -691,8 +684,6 @@ export default function PipelineDrawer({
             <span>
               {isAnySimulating
                 ? 'Simulating Async Flow…'
-                : workflow === 'both'
-                ? 'Simulate Complete DB + RAG Flow'
                 : workflow === 'db'
                 ? 'Simulate ChromaDB Flow'
                 : 'Simulate LangGraph Flow'}
@@ -711,36 +702,8 @@ export default function PipelineDrawer({
       {/* Main Scrollable Workflow Canvas */}
       {workflow === 'db' ? (
         <DatabaseSimulator docs={docs} format={format} stepStates={effectiveDbStepStates} />
-      ) : workflow === 'rag' ? (
-        <div className="flex-1 overflow-y-auto px-3.5 py-3">{renderRagSection()}</div>
       ) : (
-        /* Both Workflows Together — Unified End-to-End DB + LangGraph View */
-        <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-5">
-          <div>
-            <div className="flex items-center gap-1.5 mb-2 px-1">
-              <Database size={14} className="text-emerald-700" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-emerald-800">
-                1 · ChromaDB Storage &amp; Vector Workflow
-              </span>
-            </div>
-            <DatabaseSimulator
-              docs={docs}
-              format={format}
-              stepStates={effectiveDbStepStates}
-              compact
-            />
-          </div>
-
-          <div className="border-t border-[#1d1a18]/10 pt-4">
-            <div className="flex items-center gap-1.5 mb-2 px-1">
-              <Workflow size={14} className="text-[#ff4a1c]" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#c2330c]">
-                2 · LangGraph Corrective RAG Workflow
-              </span>
-            </div>
-            {renderRagSection(true)}
-          </div>
-        </div>
+        <div className="flex-1 overflow-y-auto px-3.5 py-3">{renderRagSection()}</div>
       )}
     </aside>
   )

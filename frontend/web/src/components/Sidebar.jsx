@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from 'react'
 import {
   ChevronRight,
+  ChevronDown,
   SquarePen,
   FileText,
   History,
+  Activity,
   Workflow,
   Database,
   SlidersHorizontal,
@@ -20,14 +23,26 @@ export default function Sidebar({
   onDeleteChat,
   onOpenDocs,
   onOpenHistory,
-  onToggleRagFlow,
-  onToggleDbFlow,
+  onSelectWorkflow,
   pipelineOpen,
   pipelineWorkflow,
   onOpenStatus,
   apiOnline,
   docCount,
 }) {
+  const [flowMenuOpen, setFlowMenuOpen] = useState(false)
+  const flowMenuRef = useRef(null)
+
+  useEffect(() => {
+    if (!flowMenuOpen) return
+    const handleClickOutside = (e) => {
+      if (flowMenuRef.current && !flowMenuRef.current.contains(e.target)) {
+        setFlowMenuOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', handleClickOutside)
+    return () => window.removeEventListener('mousedown', handleClickOutside)
+  }, [flowMenuOpen])
   // Fixed 14px horizontal padding + 44px icon slot = exact 72px collapsed dock
   // Zero icon jump when morphing between 44px circles and full pill capsules!
   const pillTransition =
@@ -113,49 +128,89 @@ export default function Sidebar({
             <span className={labelClass}>History</span>
           </button>
 
-          {/* LangGraph RAG Flow */}
-          <button
-            onClick={onToggleRagFlow}
-            className={`${pillTransition} font-medium ${
-              pipelineOpen && (pipelineWorkflow === 'rag' || pipelineWorkflow === 'both')
-                ? 'bg-[#1d1a18] text-white border border-white/20 shadow-[0_10px_24px_rgba(29,26,24,0.22)] hover:-translate-y-0.5'
-                : `${floatingGlass} text-[#1d1a18]`
-            }`}
-          >
-            <span className="w-[42px] h-11 shrink-0 flex items-center justify-center">
-              <Workflow
-                size={17}
-                className={
-                  pipelineOpen && (pipelineWorkflow === 'rag' || pipelineWorkflow === 'both')
-                    ? 'text-[#ff7c50]'
-                    : ''
-                }
-              />
-            </span>
-            <span className={labelClass}>RAG Graph</span>
-          </button>
+          {/* Single Pipeline Flow Button with Smooth 2-Option Dropdown (RAG Graph & ChromaDB Flow) */}
+          <div ref={flowMenuRef} className="relative w-full">
+            <button
+              onClick={() => setFlowMenuOpen((v) => !v)}
+              className={`${pillTransition} font-medium justify-between ${
+                pipelineOpen || flowMenuOpen
+                  ? 'bg-[#1d1a18] text-white border border-white/20 shadow-[0_10px_24px_rgba(29,26,24,0.22)] hover:-translate-y-0.5'
+                  : `${floatingGlass} text-[#1d1a18]`
+              }`}
+            >
+              <div className="flex items-center min-w-0">
+                <span className="w-[42px] h-11 shrink-0 flex items-center justify-center">
+                  <Activity
+                    size={17}
+                    className={pipelineOpen || flowMenuOpen ? 'text-[#ff7c50]' : ''}
+                  />
+                </span>
+                <span className={labelClass}>Pipeline Flow</span>
+              </div>
+              {expanded && (
+                <ChevronDown
+                  size={14}
+                  className={`mr-3 shrink-0 transition-transform duration-200 ${
+                    flowMenuOpen ? 'rotate-180' : 'rotate-0'
+                  } ${pipelineOpen || flowMenuOpen ? 'text-white/75' : 'text-[#6e6760]'}`}
+                />
+              )}
+            </button>
 
-          {/* ChromaDB Storage Flow */}
-          <button
-            onClick={onToggleDbFlow}
-            className={`${pillTransition} font-medium ${
-              pipelineOpen && (pipelineWorkflow === 'db' || pipelineWorkflow === 'both')
-                ? 'bg-[#1d1a18] text-white border border-white/20 shadow-[0_10px_24px_rgba(29,26,24,0.22)] hover:-translate-y-0.5'
-                : `${floatingGlass} text-[#1d1a18]`
-            }`}
-          >
-            <span className="w-[42px] h-11 shrink-0 flex items-center justify-center">
-              <Database
-                size={17}
+            {/* Dropdown Menu: inline when expanded, floating glass popover when collapsed */}
+            {flowMenuOpen && (
+              <div
                 className={
-                  pipelineOpen && (pipelineWorkflow === 'db' || pipelineWorkflow === 'both')
-                    ? 'text-emerald-400'
-                    : ''
+                  expanded
+                    ? 'mt-1.5 p-1.5 rounded-2xl bg-white/85 backdrop-blur-2xl border border-white shadow-[0_10px_28px_rgba(29,26,24,0.08)] space-y-1 animate-fade-up'
+                    : 'absolute left-[calc(100%+14px)] top-0 z-50 w-[196px] p-1.5 rounded-2xl bg-white/94 backdrop-blur-2xl border border-white shadow-[0_16px_40px_rgba(29,26,24,0.14)] space-y-1 animate-fade-up'
                 }
-              />
-            </span>
-            <span className={labelClass}>ChromaDB Flow</span>
-          </button>
+              >
+                <button
+                  onClick={() => {
+                    onSelectWorkflow('rag')
+                    setFlowMenuOpen(false)
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold transition-all cursor-pointer ${
+                    pipelineOpen && pipelineWorkflow === 'rag'
+                      ? 'bg-[#1d1a18] text-white shadow-xs'
+                      : 'text-[#1d1a18] hover:bg-[#ff4a1c]/10 hover:text-[#c2330c]'
+                  }`}
+                >
+                  <Workflow
+                    size={15}
+                    className={
+                      pipelineOpen && pipelineWorkflow === 'rag'
+                        ? 'text-[#ff7c50]'
+                        : 'text-[#ff4a1c]'
+                    }
+                  />
+                  <span>RAG Graph</span>
+                </button>
+                <button
+                  onClick={() => {
+                    onSelectWorkflow('db')
+                    setFlowMenuOpen(false)
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-semibold transition-all cursor-pointer ${
+                    pipelineOpen && pipelineWorkflow === 'db'
+                      ? 'bg-[#1d1a18] text-white shadow-xs'
+                      : 'text-[#1d1a18] hover:bg-emerald-500/10 hover:text-emerald-800'
+                  }`}
+                >
+                  <Database
+                    size={15}
+                    className={
+                      pipelineOpen && pipelineWorkflow === 'db'
+                        ? 'text-emerald-400'
+                        : 'text-emerald-600'
+                    }
+                  />
+                  <span>ChromaDB Flow</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* System Status */}
           <button

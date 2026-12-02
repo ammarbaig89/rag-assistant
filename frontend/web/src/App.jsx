@@ -52,7 +52,7 @@ export default function App() {
   const [docs, setDocs] = useState([])
   const [modal, setModal] = useState(null) // 'docs' | 'history' | 'status' | null
   const [pipelineOpen, setPipelineOpen] = useState(false)
-  const [pipelineWorkflow, setPipelineWorkflow] = useState('rag') // 'rag' | 'db' | 'both'
+  const [pipelineWorkflow, setPipelineWorkflow] = useState('rag') // 'rag' | 'db'
   const [traceState, setTraceState] = useState({})
   const [simulating, setSimulating] = useState(false)
   const [uploadPromptBanner, setUploadPromptBanner] = useState(false)
@@ -472,19 +472,11 @@ export default function App() {
             setModal('docs')
           }}
           onOpenHistory={() => setModal('history')}
-          onToggleRagFlow={() => {
-            if (pipelineOpen && pipelineWorkflow === 'rag') {
+          onSelectWorkflow={(wf) => {
+            if (pipelineOpen && pipelineWorkflow === wf) {
               setPipelineOpen(false)
             } else {
-              setPipelineWorkflow('rag')
-              setPipelineOpen(true)
-            }
-          }}
-          onToggleDbFlow={() => {
-            if (pipelineOpen && pipelineWorkflow === 'db') {
-              setPipelineOpen(false)
-            } else {
-              setPipelineWorkflow('db')
+              setPipelineWorkflow(wf)
               setPipelineOpen(true)
             }
           }}
