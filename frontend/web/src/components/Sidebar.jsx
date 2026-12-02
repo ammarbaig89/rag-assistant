@@ -34,24 +34,27 @@ export default function Sidebar({
     'bg-white/75 backdrop-blur-xl border border-white/95 shadow-[0_8px_22px_rgba(29,26,24,0.06),inset_0_1px_0_#ffffff] hover:bg-white hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(255,74,28,0.12)] hover:border-[#ff4a1c]/30'
 
   return (
-    <aside
-      className={`relative h-full shrink-0 flex flex-col justify-between transition-[width] duration-300 ease-out select-none
-        border-r border-white/90 shadow-[10px_0_36px_rgba(29,26,24,0.045)]
-        backdrop-blur-2xl bg-gradient-to-b from-white/65 via-[#f9f8f4]/52 to-[#fff7f2]/58
-        ${expanded ? 'w-[260px] px-3.5 py-5' : 'w-[78px] px-2 py-5 items-center'}`}
-    >
-      {/* Single Floating Circular Edge Arrow for Expand / Collapse */}
-      <button
-        onClick={onToggle}
-        aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-        className="absolute -right-3.5 top-6 z-30 w-7 h-7 rounded-full flex items-center justify-center
-          bg-white/95 backdrop-blur-xl border border-white text-[#1d1a18]
-          shadow-[0_6px_18px_rgba(29,26,24,0.12),inset_0_1px_0_#ffffff]
-          hover:scale-110 hover:text-[#ff4a1c] hover:border-[#ff4a1c]/40
-          active:scale-95 transition-all duration-200 cursor-pointer"
+    <div className="h-full py-3.5 pl-3.5 pr-1 flex items-stretch">
+      <aside
+        className={`relative h-full shrink-0 flex flex-col justify-between transition-[width] duration-300 ease-out select-none
+          rounded-[28px] ring-1 ring-white/80
+          backdrop-blur-3xl backdrop-saturate-150
+          bg-gradient-to-b from-white/46 via-[#fff2ea]/34 to-white/40
+          shadow-[0_22px_54px_rgba(29,26,24,0.09),0_4px_18px_rgba(255,92,42,0.06),inset_0_1px_1px_rgba(255,255,255,0.92)]
+          ${expanded ? 'w-[254px] px-3.5 py-5' : 'w-[72px] px-2 py-5 items-center'}`}
       >
-        {expanded ? <ChevronLeft size={15} strokeWidth={2.4} /> : <ChevronRight size={15} strokeWidth={2.4} />}
-      </button>
+        {/* Single Floating Circular Edge Arrow for Expand / Collapse */}
+        <button
+          onClick={onToggle}
+          aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+          className="absolute -right-3.5 top-6 z-30 w-7 h-7 rounded-full flex items-center justify-center
+            bg-white/92 backdrop-blur-xl ring-1 ring-white text-[#1d1a18]
+            shadow-[0_6px_18px_rgba(29,26,24,0.12),inset_0_1px_0_#ffffff]
+            hover:scale-110 hover:text-[#ff4a1c] hover:ring-[#ff4a1c]/40
+            active:scale-95 transition-all duration-200 cursor-pointer"
+        >
+          {expanded ? <ChevronLeft size={15} strokeWidth={2.4} /> : <ChevronRight size={15} strokeWidth={2.4} />}
+        </button>
 
       {/* Top Floating Circular / Pill Navigation */}
       <div className={`flex flex-col gap-2.5 mt-4 ${expanded ? 'w-full' : 'items-center'}`}>
@@ -181,5 +184,6 @@ export default function Sidebar({
         )}
       </button>
     </aside>
+    </div>
   )
 }
