@@ -1,10 +1,12 @@
 import os
+import re
 import time
 from typing import Iterator
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, START, END
 
 from backend.core.config import CHAT_MODEL, EMBEDDING_MODEL
+from backend.ingestion.pdf_loader import list_indexed_documents
 from backend.rag.prompts import ANSWER_PROMPT
 from backend.rag.state import RAGState
 from backend.rag.nodes import (
@@ -17,7 +19,45 @@ from backend.rag.nodes import (
     generate,
 )
 
-ABSTENTION_ANSWER = "I couldn't find enough information in the uploaded documents to answer that."
+ABSTENTION_ANSWER = (
+    "I couldn't find enough information in the uploaded documents to answer that. "
+    "As a document-grounded RAG assistant, I only respond using verified content from your uploaded PDFs — "
+    "please upload a relevant document using the **+** button below or try rephrasing your question."
+)
+
+EMPTY_KB_ANSWER = (
+    "I'm a document-grounded RAG assistant, and your knowledge base is currently empty. "
+    "Please upload a PDF using the **+** button in the message box (or via **Knowledge Base** in the sidebar), "
+    "and I'll answer your questions directly from your documents with verified page citations."
+)
+
+GREETING_PATTERN = re.compile(
+    r"^\s*(?:(?:hi+|hello|hey(?:\s+there)?|yo|hola|good\s+(?:morning|afternoon|evening))[\s,!.]*)*"
+    r"(?:hi+|hello|hey(?:\s+there)?|yo|hola|good\s+(?:morning|afternoon|evening)|"
+    r"how\s+(?:are\s+you(?:\s+doing)?|you\s+doing|is\s+it\s+going)|what'?s\s+up|thanks|thank\s+you|thx)"
+    r"[\s!?.,]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_greeting(text: str) -> bool:
+    return bool(GREETING_PATTERN.match(text.strip()))
+
+
+def _greeting_reply(doc_count: int) -> str:
+    if doc_count > 0:
+        noun = "document" if doc_count == 1 else "documents"
+        return (
+            f"Hello! I'm doing well, thank you for asking. I'm your document-grounded RAG assistant — "
+            f"you currently have **{doc_count} {noun}** indexed and ready. "
+            f"Ask me anything about your files, or attach another PDF using the **+** button below."
+        )
+    return (
+        "Hello! I'm doing well, thank you for asking. I'm a document-grounded RAG assistant designed to "
+        "answer questions strictly from your uploaded PDFs with verified citations. "
+        "Please attach a PDF using the **+** button below to get started."
+    )
+
 
 builder = StateGraph(RAGState)
 builder.add_node("retrieve", retrieve)
@@ -53,8 +93,21 @@ def _format_sources(documents: list) -> list[dict]:
     ]
 
 
+def _get_indexed_doc_count() -> int:
+    try:
+        return len(list_indexed_documents())
+    except Exception:
+        return 0
+
+
 def ask(question: str) -> dict:
     """Invoke the Corrective RAG graph and return the answer with verified source metadata."""
+    doc_count = _get_indexed_doc_count()
+    if _is_greeting(question):
+        return {"answer": _greeting_reply(doc_count), "sources": []}
+    if doc_count == 0:
+        return {"answer": EMPTY_KB_ANSWER, "sources": []}
+
     result = rag_graph.invoke(
         {
             "question": question,
@@ -72,13 +125,6 @@ def ask(question: str) -> dict:
 
 def stream_ask(question: str) -> Iterator[dict]:
     """Stream live status updates, step-by-step pipeline trace telemetry, sources, and answer tokens."""
-    state: RAGState = {
-        "question": question,
-        "rewritten_question": "",
-        "documents": [],
-        "answer": "",
-        "retry_count": 0,
-    }
     langsmith_project = os.getenv("LANGSMITH_PROJECT", "langgraph-rag-learning")
     langsmith_enabled = os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
 
@@ -87,6 +133,42 @@ def stream_ask(question: str) -> Iterator[dict]:
         "step": "langsmith",
         "status": "active" if langsmith_enabled else "skipped",
         "detail": f"Project: {langsmith_project}" if langsmith_enabled else "Tracing disabled",
+    }
+
+    doc_count = _get_indexed_doc_count()
+
+    # Pre-flight Fallback 0A: Casual Greeting / Small Talk (0 LLM calls, instant response)
+    if _is_greeting(question):
+        yield {"type": "trace", "step": "retrieve", "status": "skipped", "detail": "Greeting detected — no vector search needed"}
+        yield {"type": "trace", "step": "grade", "status": "skipped", "detail": "Skipped grading"}
+        yield {"type": "trace", "step": "router", "status": "fallback", "detail": "Pre-flight Greeting Fallback → instant introduction"}
+        yield {"type": "trace", "step": "rewrite", "status": "skipped", "detail": "Skipped"}
+        yield {"type": "trace", "step": "abstain", "status": "fallback", "ms": 0, "detail": "Handled via Greeting Guard (0 LLM tokens used)"}
+        yield {"type": "trace", "step": "generate", "status": "skipped", "detail": "Skipped LLM generation"}
+        yield {"type": "sources", "sources": []}
+        yield {"type": "token", "text": _greeting_reply(doc_count)}
+        yield {"type": "done"}
+        return
+
+    # Pre-flight Fallback 0B: Empty Knowledge Base (0 LLM calls, prompts user to upload PDF)
+    if doc_count == 0:
+        yield {"type": "trace", "step": "retrieve", "status": "fallback", "ms": 0, "detail": "ChromaDB has 0 indexed documents"}
+        yield {"type": "trace", "step": "grade", "status": "skipped", "detail": "Skipped — no documents to grade"}
+        yield {"type": "trace", "step": "router", "status": "fallback", "detail": "Empty Knowledge Base → prompting user to upload a PDF"}
+        yield {"type": "trace", "step": "rewrite", "status": "skipped", "detail": "Skipped"}
+        yield {"type": "trace", "step": "abstain", "status": "fallback", "ms": 0, "detail": "Empty KB Guard triggered (0 LLM tokens used)"}
+        yield {"type": "trace", "step": "generate", "status": "skipped", "detail": "Skipped LLM generation"}
+        yield {"type": "sources", "sources": []}
+        yield {"type": "token", "text": EMPTY_KB_ANSWER}
+        yield {"type": "done"}
+        return
+
+    state: RAGState = {
+        "question": question,
+        "rewritten_question": "",
+        "documents": [],
+        "answer": "",
+        "retry_count": 0,
     }
 
     # 1. Core Step: Vector Retrieval

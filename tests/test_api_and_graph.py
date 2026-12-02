@@ -97,3 +97,19 @@ def test_chat_stream_sse_events(monkeypatch):
     assert '"text": "Hello "' in body
     assert '"text": "world!"' in body
     assert '"type": "done"' in body
+
+
+def test_preflight_greeting_and_empty_kb_fallbacks(monkeypatch):
+    from backend.rag.graph import stream_ask
+
+    monkeypatch.setattr("backend.rag.graph._get_indexed_doc_count", lambda: 0)
+
+    greeting_events = list(stream_ask("Hey there how you doing?"))
+    greeting_text = "".join(e["text"] for e in greeting_events if e["type"] == "token")
+    assert "document-grounded RAG assistant" in greeting_text
+    assert "attach a PDF" in greeting_text
+
+    empty_kb_events = list(stream_ask("What is the refund policy?"))
+    empty_kb_text = "".join(e["text"] for e in empty_kb_events if e["type"] == "token")
+    assert "knowledge base is currently empty" in empty_kb_text
+    assert "upload a PDF" in empty_kb_text
