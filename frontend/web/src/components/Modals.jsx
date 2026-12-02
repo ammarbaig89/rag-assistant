@@ -14,19 +14,20 @@ export function ModalShell({ title, onClose, maxWidth = 'max-w-[460px]', childre
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1d1a18]/25 backdrop-blur-sm animate-fade-up"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1d1a18]/25 backdrop-blur-sm animate-backdrop"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={`w-full ${maxWidth} rounded-3xl p-6
           bg-[#faf9f5]/95 backdrop-blur-2xl border border-white
-          shadow-[0_24px_64px_rgba(29,26,24,0.18)]`}
+          shadow-[0_24px_64px_rgba(29,26,24,0.18)] animate-modal-pop`}
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[17px] font-bold text-[#1d1a18] m-0">{title}</h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#1d1a18]/8 text-[#6e6760] cursor-pointer"
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[#1d1a18]/8 text-[#6e6760] hover:text-[#1d1a18]
+              active:scale-90 transition-all duration-200 cursor-pointer"
           >
             <X size={17} />
           </button>
@@ -77,7 +78,8 @@ export function KnowledgeBaseModal({
         onClick={() => inputRef.current?.click()}
         disabled={uploading}
         className="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-[#ff4a1c]/35
-          bg-white/80 hover:bg-white hover:border-[#ff4a1c] transition-all
+          bg-white/80 hover:bg-white hover:border-[#ff4a1c] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(255,74,28,0.12)]
+          active:scale-[0.99] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]
           flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#1d1a18] cursor-pointer"
       >
         <Upload size={17} className="text-[#ff4a1c]" />
@@ -109,14 +111,15 @@ export function KnowledgeBaseModal({
                       <button
                         onClick={() => onChatWithDoc(doc.source)}
                         className="px-2.5 py-1 rounded-full text-[11px] font-semibold
-                          bg-[#ff4a1c]/12 text-[#c2330c] hover:bg-[#ff4a1c]/20 transition-colors cursor-pointer"
+                          bg-[#ff4a1c]/12 text-[#c2330c] hover:bg-[#ff4a1c]/22 hover:-translate-y-0.5 active:scale-95
+                          transition-all duration-200 cursor-pointer"
                       >
                         @{doc.source.slice(0, 12)}…
                       </button>
                     )}
                     <button
                       onClick={() => onDelete(doc.source)}
-                      className="p-1.5 rounded-lg hover:bg-[#ff4a1c]/12 text-[#6e6760] hover:text-[#c2330c] cursor-pointer"
+                      className="p-1.5 rounded-lg hover:bg-[#ff4a1c]/12 text-[#6e6760] hover:text-[#c2330c] active:scale-90 transition-all duration-200 cursor-pointer"
                     >
                       <Trash2 size={14} />
                     </button>

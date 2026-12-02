@@ -578,7 +578,7 @@ export default function PipelineDrawer({
     <aside
       className="w-[430px] h-full shrink-0 flex flex-col border-l border-white/90
         backdrop-blur-2xl bg-gradient-to-b from-white/82 via-[#f9f8f4]/72 to-[#fff7f2]/78
-        shadow-[-10px_0_36px_rgba(29,26,24,0.06)] animate-fade-up z-20"
+        shadow-[-10px_0_36px_rgba(29,26,24,0.06)] animate-drawer-in z-20"
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-[#1d1a18]/8 flex items-center justify-between">
@@ -593,7 +593,7 @@ export default function PipelineDrawer({
         </div>
         <button
           onClick={onClose}
-          className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[#1d1a18]/8 text-[#6e6760] cursor-pointer"
+          className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[#1d1a18]/8 text-[#6e6760] hover:text-[#1d1a18] active:scale-90 transition-all duration-200 cursor-pointer"
         >
           <X size={15} />
         </button>
@@ -678,7 +678,9 @@ export default function PipelineDrawer({
             disabled={isAnySimulating}
             className="flex-1 py-1.5 px-3 rounded-xl text-[12px] font-semibold text-white
               bg-gradient-to-r from-[#ff5526] to-[#ff7c50] shadow-[0_6px_16px_rgba(255,74,28,0.24)]
-              hover:brightness-105 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+              hover:brightness-105 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(255,74,28,0.34)]
+              active:scale-[0.98] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]
+              disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Play size={12} fill="currentColor" />
             <span>
@@ -692,7 +694,7 @@ export default function PipelineDrawer({
           <button
             onClick={handleUnifiedReset}
             disabled={isAnySimulating}
-            className="p-1.5 rounded-xl bg-white/85 border border-[#1d1a18]/8 text-[#5e5852] hover:text-[#1d1a18] cursor-pointer"
+            className="p-1.5 rounded-xl bg-white/85 border border-[#1d1a18]/8 text-[#5e5852] hover:text-[#1d1a18] hover:bg-white active:scale-90 transition-all duration-200 cursor-pointer"
           >
             <RotateCcw size={14} />
           </button>

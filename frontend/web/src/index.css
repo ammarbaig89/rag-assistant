@@ -97,6 +97,93 @@ body,
   animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop {
+  animation: backdropFade 0.22s ease-out both;
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-pop {
+  animation: modalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(34px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes menuPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-menu-pop {
+  animation: menuPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes chipPop {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-chip-pop {
+  animation: chipPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes orbBreathe {
+  0%,
+  100% {
+    box-shadow: 0 6px 16px rgba(255, 74, 28, 0.26), 0 0 0 0 rgba(255, 92, 42, 0.2);
+  }
+  50% {
+    box-shadow: 0 8px 22px rgba(255, 74, 28, 0.42), 0 0 0 5px rgba(255, 92, 42, 0.08);
+  }
+}
+
+.orb-avatar-breathe {
+  animation: orbBreathe 2.6s ease-in-out infinite;
+}
+
 @keyframes blinkCursor {
   0%,
   100% {

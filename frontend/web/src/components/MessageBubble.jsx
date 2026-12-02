@@ -18,6 +18,95 @@ function preprocessCitations(text) {
   )
 }
 
+function MiniCrystalOrb({ streaming = false }) {
+  const uid = useState(() => `morb-${Math.random().toString(36).slice(2, 8)}`)[0]
+  return (
+    <div
+      className={`w-[34px] h-[34px] rounded-full shrink-0 mt-1.5 relative
+        transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110
+        ${
+          streaming
+            ? 'orb-avatar-breathe'
+            : 'shadow-[0_7px_18px_rgba(255,74,28,0.28),0_2px_6px_rgba(29,26,24,0.12)]'
+        }`}
+    >
+      <svg viewBox="0 0 64 64" className="w-full h-full block rounded-full overflow-hidden">
+        <defs>
+          <radialGradient id={`${uid}-shell`} cx="32%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#FFE8DB" />
+            <stop offset="34%" stopColor="#FF885E" />
+            <stop offset="76%" stopColor="#FF4A1C" />
+            <stop offset="100%" stopColor="#B82200" />
+          </radialGradient>
+          <radialGradient id={`${uid}-dark`} cx="50%" cy="74%" r="62%">
+            <stop offset="0%" stopColor="#5A474B" />
+            <stop offset="56%" stopColor="#2B2124" />
+            <stop offset="100%" stopColor="#161113" />
+          </radialGradient>
+          <radialGradient id={`${uid}-ember`} cx="45%" cy="32%" r="65%">
+            <stop offset="0%" stopColor="#FFD29D" />
+            <stop offset="42%" stopColor="#FF5B1E" />
+            <stop offset="85%" stopColor="#DC2600" />
+            <stop offset="100%" stopColor="#901200" />
+          </radialGradient>
+          <radialGradient id={`${uid}-caustic`} cx="54%" cy="80%" r="36%">
+            <stop offset="0%" stopColor="rgba(255, 206, 168, 0.58)" />
+            <stop offset="55%" stopColor="rgba(255, 102, 48, 0.2)" />
+            <stop offset="100%" stopColor="rgba(255, 102, 48, 0)" />
+          </radialGradient>
+          <linearGradient id={`${uid}-spec`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.92)" />
+            <stop offset="58%" stopColor="rgba(255,255,255,0.28)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </linearGradient>
+          <clipPath id={`${uid}-inner`}>
+            <circle cx="32" cy="32" r="27" />
+          </clipPath>
+        </defs>
+
+        {/* Outer crystal ember shell */}
+        <circle cx="32" cy="32" r="31.5" fill={`url(#${uid}-shell)`} />
+
+        {/* Clipped inner sphere: dark obsidian liquid + molten ember wave + caustics + glass speculars */}
+        <g clipPath={`url(#${uid}-inner)`}>
+          <rect x="0" y="0" width="64" height="64" fill={`url(#${uid}-dark)`} />
+          <path
+            d="M 0 0 L 64 0 L 64 33 C 52 27, 42 38, 30 34 C 19 30, 10 24, 0 31 Z"
+            fill={`url(#${uid}-ember)`}
+          />
+          <circle cx="34" cy="48" r="22" fill={`url(#${uid}-caustic)`} />
+          <ellipse
+            cx="22"
+            cy="18"
+            rx="13.5"
+            ry="5.8"
+            transform="rotate(-34 22 18)"
+            fill={`url(#${uid}-spec)`}
+          />
+          <ellipse
+            cx="45"
+            cy="43"
+            rx="2.6"
+            ry="10"
+            transform="rotate(38 45 43)"
+            fill="rgba(255,255,255,0.44)"
+          />
+        </g>
+
+        {/* Delicate luminous crystal rim */}
+        <circle
+          cx="32"
+          cy="32"
+          r="30.5"
+          fill="none"
+          stroke="rgba(255,255,255,0.72)"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </div>
+  )
+}
+
 export default function MessageBubble({ message, onRegenerate }) {
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -69,15 +158,8 @@ export default function MessageBubble({ message, onRegenerate }) {
 
   return (
     <div className="flex items-start gap-3.5 my-5 animate-fade-up">
-      {/* 3D Crystal Ember Mini Orb Avatar */}
-      <div
-        className="w-8 h-8 rounded-full shrink-0 mt-1.5 ring-2 ring-white/85
-          shadow-[0_8px_18px_rgba(255,74,28,0.28),inset_0_2px_4px_rgba(255,255,255,0.78)]"
-        style={{
-          background:
-            'radial-gradient(circle at 34% 26%, #FFE0D2 0%, #FF5526 52%, #241C1E 100%)',
-        }}
-      />
+      {/* 3D Crystal Ember Mini Orb Avatar (Matches Hero CrystalOrb) */}
+      <MiniCrystalOrb streaming={message.streaming} />
 
       <div className="flex-1 min-w-0">
         <div
@@ -135,7 +217,8 @@ export default function MessageBubble({ message, onRegenerate }) {
                 <button
                   onClick={handleCopy}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium
-                    text-[#6e6760] hover:text-[#1d1a18] hover:bg-[#1d1a18]/5 transition-all cursor-pointer"
+                    text-[#6e6760] hover:text-[#1d1a18] hover:bg-[#1d1a18]/6 active:scale-95
+                    transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
                 >
                   {copied ? (
                     <Check size={13} className="text-emerald-600" />
@@ -149,7 +232,8 @@ export default function MessageBubble({ message, onRegenerate }) {
                   <button
                     onClick={onRegenerate}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium
-                      text-[#6e6760] hover:text-[#1d1a18] hover:bg-[#1d1a18]/5 transition-all cursor-pointer"
+                      text-[#6e6760] hover:text-[#1d1a18] hover:bg-[#1d1a18]/6 active:scale-95
+                      transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
                   >
                     <RotateCcw size={12.5} />
                     <span>Retry</span>

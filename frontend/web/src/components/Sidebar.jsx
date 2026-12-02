@@ -162,8 +162,8 @@ export default function Sidebar({
               <div
                 className={
                   expanded
-                    ? 'mt-1.5 p-1.5 rounded-2xl bg-white/85 backdrop-blur-2xl border border-white shadow-[0_10px_28px_rgba(29,26,24,0.08)] space-y-1 animate-fade-up'
-                    : 'absolute left-[calc(100%+14px)] top-0 z-50 w-[196px] p-1.5 rounded-2xl bg-white/94 backdrop-blur-2xl border border-white shadow-[0_16px_40px_rgba(29,26,24,0.14)] space-y-1 animate-fade-up'
+                    ? 'mt-1.5 p-1.5 rounded-2xl bg-white/85 backdrop-blur-2xl border border-white shadow-[0_10px_28px_rgba(29,26,24,0.08)] space-y-1 animate-menu-pop'
+                    : 'absolute left-[calc(100%+14px)] top-0 z-50 w-[196px] p-1.5 rounded-2xl bg-white/94 backdrop-blur-2xl border border-white shadow-[0_16px_40px_rgba(29,26,24,0.14)] space-y-1 animate-menu-pop'
                 }
               >
                 <button

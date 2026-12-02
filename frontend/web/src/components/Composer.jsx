@@ -99,7 +99,7 @@ export default function Composer({
           className="absolute bottom-full left-0 right-0 mb-2.5 z-40 rounded-2xl p-2
             bg-white/94 backdrop-blur-2xl border border-white
             shadow-[0_18px_46px_rgba(29,26,24,0.14),0_4px_14px_rgba(255,74,28,0.08)]
-            animate-fade-up"
+            animate-menu-pop"
         >
           <div className="px-2.5 py-1 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6e6760]">
             <span className="inline-flex items-center gap-1">
@@ -162,7 +162,7 @@ export default function Composer({
               <div
                 key={`mention-${sourceName}`}
                 className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 rounded-xl
-                  bg-[#fff3ee] border border-[#ff4a1c]/30 text-[12.5px] font-semibold text-[#9e2708]"
+                  bg-[#fff3ee] border border-[#ff4a1c]/30 text-[12.5px] font-semibold text-[#9e2708] animate-chip-pop"
               >
                 <AtSign size={12.5} className="text-[#ff4a1c]" />
                 <span className="max-w-[190px] truncate">{sourceName}</span>
@@ -180,7 +180,7 @@ export default function Composer({
               <div
                 key={`${file.name}-${idx}`}
                 className="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-xl
-                  bg-[#f3f2ec] border border-[#1d1a18]/8 text-[12.5px] font-medium text-[#1d1a18]"
+                  bg-[#f3f2ec] border border-[#1d1a18]/8 text-[12.5px] font-medium text-[#1d1a18] animate-chip-pop"
               >
                 <span className="px-1.5 py-0.5 rounded-md bg-[#1d1a18] text-white text-[10px] font-bold">
                   PDF

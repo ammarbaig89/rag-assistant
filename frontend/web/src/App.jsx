@@ -246,6 +246,8 @@ export default function App() {
     setChats((prev) => [fresh, ...prev])
     setActiveChatId(fresh.id)
     setMentionedDocs([])
+    setAttachedFiles([])
+    setInput('')
   }
 
   // Selecting a PDF via @ mention (or from Knowledge Base) starts a fresh focused chat if current chat has messages
@@ -262,6 +264,11 @@ export default function App() {
   }
 
   const handleDeleteChat = (id) => {
+    if (activeChatId === id || chats.length <= 1) {
+      setMentionedDocs([])
+      setAttachedFiles([])
+      setInput('')
+    }
     setChats((prev) => {
       const next = prev.filter((c) => c.id !== id)
       if (next.length === 0) {
