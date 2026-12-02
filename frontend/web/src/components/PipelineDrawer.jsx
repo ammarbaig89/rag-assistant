@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DatabaseSimulator from './DatabaseSimulator'
 import {
   X,
   Play,
@@ -390,7 +391,7 @@ export default function PipelineDrawer({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {/* Graph / List View Switch */}
+          {/* Graph / DB Flow / Steps View Switch */}
           <div className="flex bg-[#1d1a18]/6 p-0.5 rounded-lg">
             <button
               onClick={() => setViewMode('graph')}
@@ -402,6 +403,17 @@ export default function PipelineDrawer({
             >
               <Workflow size={12} />
               Graph
+            </button>
+            <button
+              onClick={() => setViewMode('db')}
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all ${
+                viewMode === 'db'
+                  ? 'bg-white text-[#1d1a18] shadow-xs'
+                  : 'text-[#6e6760] hover:text-[#1d1a18]'
+              }`}
+            >
+              <Database size={12} />
+              DB Flow
             </button>
             <button
               onClick={() => setViewMode('list')}
@@ -425,51 +437,55 @@ export default function PipelineDrawer({
         </div>
       </div>
 
-      {/* Scenario & Async Simulation Controls */}
-      <div className="px-4 py-2.5 border-b border-[#1d1a18]/8 bg-white/45 flex flex-col gap-2">
-        <div className="flex items-center gap-1.5">
-          {[
-            { id: 'happy', label: 'Core Flow' },
-            { id: 'rewrite', label: 'Fallback: Rewrite' },
-            { id: 'abstain', label: 'Fallback: Abstain' },
-          ].map((opt) => (
+      {/* Scenario & Async Simulation Controls (Graph & Steps views) */}
+      {viewMode !== 'db' && (
+        <div className="px-4 py-2.5 border-b border-[#1d1a18]/8 bg-white/45 flex flex-col gap-2">
+          <div className="flex items-center gap-1.5">
+            {[
+              { id: 'happy', label: 'Core Flow' },
+              { id: 'rewrite', label: 'Fallback: Rewrite' },
+              { id: 'abstain', label: 'Fallback: Abstain' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => setScenario(opt.id)}
+                disabled={simulating}
+                className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                  scenario === opt.id
+                    ? 'bg-[#1d1a18] text-white shadow-xs'
+                    : 'bg-white/80 text-[#5e5852] hover:bg-white border border-[#1d1a18]/8'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
             <button
-              key={opt.id}
-              onClick={() => setScenario(opt.id)}
+              onClick={() => onRunSimulation(scenario)}
               disabled={simulating}
-              className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                scenario === opt.id
-                  ? 'bg-[#1d1a18] text-white shadow-xs'
-                  : 'bg-white/80 text-[#5e5852] hover:bg-white border border-[#1d1a18]/8'
-              }`}
+              className="flex-1 py-1.5 px-3 rounded-xl text-[12px] font-semibold text-white
+                bg-gradient-to-r from-[#ff5526] to-[#ff7c50] shadow-[0_6px_16px_rgba(255,74,28,0.24)]
+                hover:brightness-105 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              {opt.label}
+              <Play size={12} fill="currentColor" />
+              <span>{simulating ? 'Simulating Live Flow…' : 'Simulate Async Flow'}</span>
             </button>
-          ))}
+            <button
+              onClick={onResetTrace}
+              disabled={simulating}
+              className="p-1.5 rounded-xl bg-white/85 border border-[#1d1a18]/8 text-[#5e5852] hover:text-[#1d1a18] cursor-pointer"
+            >
+              <RotateCcw size={14} />
+            </button>
+          </div>
         </div>
+      )}
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => onRunSimulation(scenario)}
-            disabled={simulating}
-            className="flex-1 py-1.5 px-3 rounded-xl text-[12px] font-semibold text-white
-              bg-gradient-to-r from-[#ff5526] to-[#ff7c50] shadow-[0_6px_16px_rgba(255,74,28,0.24)]
-              hover:brightness-105 disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Play size={12} fill="currentColor" />
-            <span>{simulating ? 'Simulating Live Flow…' : 'Simulate Async Flow'}</span>
-          </button>
-          <button
-            onClick={onResetTrace}
-            disabled={simulating}
-            className="p-1.5 rounded-xl bg-white/85 border border-[#1d1a18]/8 text-[#5e5852] hover:text-[#1d1a18] cursor-pointer"
-          >
-            <RotateCcw size={14} />
-          </button>
-        </div>
-      </div>
-
-      {viewMode === 'graph' ? (
+      {viewMode === 'db' ? (
+        <DatabaseSimulator />
+      ) : viewMode === 'graph' ? (
         <div className="flex-1 flex flex-col overflow-y-auto px-3 py-3">
           {/* Interactive Visual Node-and-Edge LangGraph Diagram */}
           <svg

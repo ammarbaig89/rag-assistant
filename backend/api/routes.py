@@ -15,6 +15,7 @@ from backend.ingestion.pdf_loader import (
     ingest_pdf,
     list_indexed_documents,
     delete_document_by_source,
+    inspect_database,
 )
 from backend.rag.graph import ask, stream_ask
 
@@ -37,6 +38,16 @@ def list_documents():
     except Exception as exc:
         logger.exception("Failed to list documents")
         raise HTTPException(500, f"Could not list documents: {exc}")
+
+
+@router.get("/db/inspect")
+def db_inspect(limit: int = 12):
+    """Return live ChromaDB schema stats, stored chunk previews, and sample vector floats."""
+    try:
+        return inspect_database(limit=min(max(limit, 1), 30))
+    except Exception as exc:
+        logger.exception("Failed to inspect ChromaDB")
+        raise HTTPException(500, f"Could not inspect database: {exc}")
 
 
 @router.delete("/documents/{source}")

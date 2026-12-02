@@ -120,6 +120,36 @@ def test_documents_list_and_delete_endpoints(monkeypatch):
     assert deleted == ["handbook.pdf"]
 
 
+def test_db_inspect_endpoint(monkeypatch):
+    monkeypatch.setattr(
+        "backend.api.routes.inspect_database",
+        lambda limit=12: {
+            "collection": "knowledge_base",
+            "total_chunks": 2,
+            "total_documents": 1,
+            "vector_dim": 3072,
+            "chunks": [
+                {
+                    "id": "abc123-chunk-0",
+                    "source": "resume.pdf",
+                    "page": 1,
+                    "chunk_index": 0,
+                    "file_hash": "abc123",
+                    "char_count": 420,
+                    "preview": "Sample chunk text",
+                    "vector_preview": [0.0123, -0.0456],
+                }
+            ],
+        },
+    )
+    r = client.get("/db/inspect")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["collection"] == "knowledge_base"
+    assert data["vector_dim"] == 3072
+    assert len(data["chunks"]) == 1
+
+
 def test_deterministic_evaluators():
     res_exact = exact_fact_present(
         {"answer": "Cancellations are free within 24 hours."},

@@ -81,3 +81,56 @@ def delete_document_by_source(source: str) -> None:
     """Delete all indexed chunks matching a document source name."""
     store = get_vector_store()
     store.delete(where={"source": source})
+
+
+def inspect_database(limit: int = 12) -> dict:
+    """Return live ChromaDB collection stats, stored chunk previews, and sample vector floats."""
+    store = get_vector_store()
+    data = store.get(include=["metadatas", "documents", "embeddings"])
+    ids = data.get("ids") or []
+    metadatas = data.get("metadatas") or []
+    documents = data.get("documents") or []
+    embeddings = data.get("embeddings")
+    if embeddings is None:
+        embeddings = []
+
+    sources = set()
+    chunks = []
+    vector_dim = 0
+
+    for idx, chunk_id in enumerate(ids):
+        meta = metadatas[idx] if idx < len(metadatas) and metadatas[idx] else {}
+        doc_text = documents[idx] if idx < len(documents) and documents[idx] else ""
+        src = str(meta.get("source", "unknown"))
+        sources.add(src)
+
+        vec_preview = []
+        if idx < len(embeddings) and embeddings[idx] is not None:
+            vec = list(embeddings[idx])
+            if not vector_dim:
+                vector_dim = len(vec)
+            vec_preview = [round(float(x), 4) for x in vec[:8]]
+
+        if len(chunks) < limit:
+            raw_page = meta.get("page")
+            page = (raw_page + 1) if isinstance(raw_page, int) else raw_page
+            chunks.append(
+                {
+                    "id": chunk_id,
+                    "source": src,
+                    "page": page,
+                    "chunk_index": meta.get("chunk_index", idx),
+                    "file_hash": str(meta.get("file_hash", ""))[:16],
+                    "char_count": len(doc_text),
+                    "preview": doc_text[:180],
+                    "vector_preview": vec_preview,
+                }
+            )
+
+    return {
+        "collection": store._collection.name,
+        "total_chunks": len(ids),
+        "total_documents": len(sources),
+        "vector_dim": vector_dim or 3072,
+        "chunks": chunks,
+    }
