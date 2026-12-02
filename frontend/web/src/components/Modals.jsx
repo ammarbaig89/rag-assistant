@@ -41,6 +41,7 @@ export function KnowledgeBaseModal({
   docs,
   onUpload,
   onDelete,
+  onChatWithDoc,
   uploading,
   promptBanner,
   onClose,
@@ -48,7 +49,7 @@ export function KnowledgeBaseModal({
   const inputRef = useRef(null)
 
   return (
-    <ModalShell title="Knowledge Base" onClose={onClose}>
+    <ModalShell title="Knowledge Base" maxWidth="max-w-[540px]" onClose={onClose}>
       {promptBanner && (
         <div className="mb-4 p-3.5 rounded-2xl bg-[#ff4a1c]/8 border border-[#ff4a1c]/22 text-[13px] text-[#9e2708] font-medium">
           Please select and upload a PDF document first to continue.
@@ -56,7 +57,7 @@ export function KnowledgeBaseModal({
       )}
 
       <p className="text-[13px] text-[#6e6760] mb-4">
-        PDFs are chunked, embedded with Gemini, and stored persistently in ChromaDB.
+        Upload PDFs here without starting a chat — then type <code className="px-1.5 py-0.5 rounded bg-[#1d1a18]/7 font-mono-code text-[12px]">@</code> in the message box anytime to query a specific PDF.
       </p>
 
       <input
@@ -80,7 +81,7 @@ export function KnowledgeBaseModal({
           flex items-center justify-center gap-2 text-[13.5px] font-semibold text-[#1d1a18] cursor-pointer"
       >
         <Upload size={17} className="text-[#ff4a1c]" />
-        <span>{uploading ? 'Indexing PDF…' : 'Select & Upload PDF'}</span>
+        <span>{uploading ? 'Chunking & Embedding PDF…' : 'Select & Upload PDF to Knowledge Base'}</span>
       </button>
 
       <div className="mt-5">
@@ -90,28 +91,57 @@ export function KnowledgeBaseModal({
         {docs.length === 0 ? (
           <p className="text-[13px] text-[#8d857d]">No PDFs indexed yet.</p>
         ) : (
-          <div className="flex flex-col gap-2 max-h-[240px] overflow-y-auto">
+          <div className="flex flex-col gap-2.5 max-h-[290px] overflow-y-auto pr-0.5">
             {docs.map((doc) => (
               <div
                 key={doc.source}
-                className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white border border-[#1d1a18]/6"
+                className="p-3.5 rounded-2xl bg-white border border-[#1d1a18]/7 shadow-xs"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <FileText size={15} className="text-[#ff4a1c] shrink-0" />
-                  <span className="text-[13px] font-medium text-[#1d1a18] truncate">
-                    {doc.source}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText size={15} className="text-[#ff4a1c] shrink-0" />
+                    <span className="text-[13.5px] font-bold text-[#1d1a18] truncate">
+                      {doc.source}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {onChatWithDoc && (
+                      <button
+                        onClick={() => onChatWithDoc(doc.source)}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-semibold
+                          bg-[#ff4a1c]/12 text-[#c2330c] hover:bg-[#ff4a1c]/20 transition-colors cursor-pointer"
+                      >
+                        @{doc.source.slice(0, 12)}…
+                      </button>
+                    )}
+                    <button
+                      onClick={() => onDelete(doc.source)}
+                      className="p-1.5 rounded-lg hover:bg-[#ff4a1c]/12 text-[#6e6760] hover:text-[#c2330c] cursor-pointer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono-code text-[11px] px-2 py-0.5 rounded-full bg-[#ff4a1c]/10 text-[#c2330c]">
-                    {doc.chunks} ch
+
+                {/* Per-PDF Chunking, Embedding & LLM Telemetry Badges */}
+                <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono-code text-[10.5px]">
+                  <span className="px-2 py-0.5 rounded-full bg-[#1d1a18]/6 text-[#1d1a18]">
+                    {doc.chunks} chunks · {doc.pages || 1}p
                   </span>
-                  <button
-                    onClick={() => onDelete(doc.source)}
-                    className="p-1.5 rounded-lg hover:bg-[#ff4a1c]/12 text-[#6e6760] hover:text-[#c2330c] cursor-pointer"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800">
+                    {doc.vector_dim || 3072}-dim
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#ff4a1c]/10 text-[#c2330c]">
+                    {(doc.embedding_model || 'gemini-embedding-001').replace('models/', '')}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/12 text-amber-900">
+                    {doc.chat_model || 'gemini-3.5-flash-lite'}
+                  </span>
+                  {doc.file_hash && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#f4f3ee] text-[#6e6760]">
+                      sha256:{doc.file_hash.slice(0, 8)}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}

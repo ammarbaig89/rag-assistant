@@ -46,7 +46,13 @@ def get_grader_chain():
 
 def retrieve(state: RAGState) -> dict:
     query = state.get("rewritten_question") or state["question"]
-    docs = get_vector_store().similarity_search(query, k=6)
+    sources = state.get("source_filter") or []
+    search_kwargs: dict = {"k": 6}
+    if len(sources) == 1:
+        search_kwargs["filter"] = {"source": sources[0]}
+    elif len(sources) > 1:
+        search_kwargs["filter"] = {"source": {"$in": sources}}
+    docs = get_vector_store().similarity_search(query, **search_kwargs)
     return {"documents": docs}
 
 

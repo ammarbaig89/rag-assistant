@@ -41,10 +41,10 @@ def list_documents():
 
 
 @router.get("/db/inspect")
-def db_inspect(limit: int = 12):
+def db_inspect(limit: int = 12, source: str | None = None):
     """Return live ChromaDB schema stats, stored chunk previews, and sample vector floats."""
     try:
-        return inspect_database(limit=min(max(limit, 1), 30))
+        return inspect_database(limit=min(max(limit, 1), 30), source=source)
     except Exception as exc:
         logger.exception("Failed to inspect ChromaDB")
         raise HTTPException(500, f"Could not inspect database: {exc}")
@@ -91,7 +91,7 @@ def chat(request: ChatRequest):
         raise HTTPException(400, "Question cannot be empty.")
 
     try:
-        return ask(question)
+        return ask(question, sources=request.sources)
     except Exception as exc:
         logger.exception("Chat request failed")
         raise HTTPException(500, f"Chat failed: {exc}")
@@ -106,7 +106,7 @@ def chat_stream(request: ChatRequest):
 
     def event_generator():
         try:
-            for event in stream_ask(question):
+            for event in stream_ask(question, sources=request.sources):
                 yield f"data: {json.dumps(event)}\n\n"
         except Exception as exc:
             logger.exception("Streaming chat failed")

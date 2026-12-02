@@ -65,16 +65,21 @@ const DB_STEPS = [
   },
 ]
 
-export default function DatabaseSimulator() {
+export default function DatabaseSimulator({ docs = [] }) {
   const [stepStates, setStepStates] = useState({})
   const [simRunning, setSimRunning] = useState(false)
   const [dbData, setDbData] = useState(null)
+  const [selectedSource, setSelectedSource] = useState('ALL')
   const [loadingDb, setLoadingDb] = useState(false)
 
-  const fetchDbInspect = async () => {
+  const fetchDbInspect = async (sourceFilter = selectedSource) => {
     setLoadingDb(true)
     try {
-      const r = await fetch(`${API}/db/inspect?limit=8`)
+      const qs =
+        sourceFilter && sourceFilter !== 'ALL'
+          ? `?limit=12&source=${encodeURIComponent(sourceFilter)}`
+          : '?limit=12'
+      const r = await fetch(`${API}/db/inspect${qs}`)
       if (r.ok) {
         setDbData(await r.json())
       }
@@ -86,8 +91,8 @@ export default function DatabaseSimulator() {
   }
 
   useEffect(() => {
-    fetchDbInspect()
-  }, [])
+    fetchDbInspect(selectedSource)
+  }, [selectedSource, docs.length])
 
   const runDbSimulation = async () => {
     if (simRunning) return
@@ -239,7 +244,7 @@ export default function DatabaseSimulator() {
             </span>
           </div>
           <button
-            onClick={fetchDbInspect}
+            onClick={() => fetchDbInspect(selectedSource)}
             disabled={loadingDb}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold
               bg-white/85 border border-[#1d1a18]/8 text-[#5e5852] hover:text-[#1d1a18] cursor-pointer"
@@ -248,6 +253,35 @@ export default function DatabaseSimulator() {
             <span>Refresh</span>
           </button>
         </div>
+
+        {/* Per-PDF Filter Pills (Inspect Each PDF's Own Chunks & Embeddings) */}
+        {docs.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-2.5">
+            <button
+              onClick={() => setSelectedSource('ALL')}
+              className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-all cursor-pointer ${
+                selectedSource === 'ALL'
+                  ? 'bg-[#1d1a18] text-white'
+                  : 'bg-white/80 text-[#5e5852] border border-[#1d1a18]/8 hover:bg-white'
+              }`}
+            >
+              All PDFs ({docs.length})
+            </button>
+            {docs.map((d) => (
+              <button
+                key={d.source}
+                onClick={() => setSelectedSource(d.source)}
+                className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold transition-all cursor-pointer max-w-[160px] truncate ${
+                  selectedSource === d.source
+                    ? 'bg-[#ff4a1c] text-white'
+                    : 'bg-white/80 text-[#5e5852] border border-[#1d1a18]/8 hover:bg-white'
+                }`}
+              >
+                {d.source} ({d.chunks})
+              </button>
+            ))}
+          </div>
+        )}
 
         {dbData ? (
           <>

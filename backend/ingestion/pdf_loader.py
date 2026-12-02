@@ -3,6 +3,7 @@ from pathlib import Path
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from backend.core.config import CHAT_MODEL, EMBEDDING_MODEL
 from backend.ingestion.vectorstore import get_vector_store
 
 
@@ -65,16 +66,52 @@ def ingest_pdf(file_path: str, original_filename: str | None = None) -> int:
 
 
 def list_indexed_documents() -> list[dict]:
-    """Return a summary of indexed PDF sources and their chunk counts."""
+    """Return a rich per-PDF summary (chunks, pages, file hash, embedding & chat models)."""
     store = get_vector_store()
-    data = store.get(include=["metadatas"])
-    counts: dict[str, int] = {}
-    for meta in data.get("metadatas") or []:
+    data = store.get(include=["metadatas", "documents"])
+    metadatas = data.get("metadatas") or []
+    documents = data.get("documents") or []
+
+    grouped: dict[str, dict] = {}
+    for idx, meta in enumerate(metadatas):
         if not meta:
             continue
         src = str(meta.get("source", "unknown"))
-        counts[src] = counts.get(src, 0) + 1
-    return [{"source": src, "chunks": cnt} for src, cnt in sorted(counts.items())]
+        doc_text = documents[idx] if idx < len(documents) and documents[idx] else ""
+        entry = grouped.setdefault(
+            src,
+            {
+                "source": src,
+                "chunks": 0,
+                "pages": set(),
+                "total_chars": 0,
+                "file_hash": str(meta.get("file_hash", ""))[:16],
+                "vector_dim": 3072,
+                "embedding_model": EMBEDDING_MODEL,
+                "chat_model": CHAT_MODEL,
+            },
+        )
+        entry["chunks"] += 1
+        entry["total_chars"] += len(doc_text)
+        if meta.get("page") is not None:
+            entry["pages"].add(meta["page"])
+
+    results = []
+    for src in sorted(grouped.keys()):
+        item = grouped[src]
+        results.append(
+            {
+                "source": item["source"],
+                "chunks": item["chunks"],
+                "pages": len(item["pages"]) or 1,
+                "total_chars": item["total_chars"],
+                "file_hash": item["file_hash"],
+                "vector_dim": item["vector_dim"],
+                "embedding_model": item["embedding_model"],
+                "chat_model": item["chat_model"],
+            }
+        )
+    return results
 
 
 def delete_document_by_source(source: str) -> None:
@@ -83,10 +120,13 @@ def delete_document_by_source(source: str) -> None:
     store.delete(where={"source": source})
 
 
-def inspect_database(limit: int = 12) -> dict:
-    """Return live ChromaDB collection stats, stored chunk previews, and sample vector floats."""
+def inspect_database(limit: int = 12, source: str | None = None) -> dict:
+    """Return live ChromaDB collection stats, per-PDF breakdown, stored chunk previews, and sample vector floats."""
     store = get_vector_store()
-    data = store.get(include=["metadatas", "documents", "embeddings"])
+    kwargs: dict = {"include": ["metadatas", "documents", "embeddings"]}
+    if source:
+        kwargs["where"] = {"source": source}
+    data = store.get(**kwargs)
     ids = data.get("ids") or []
     metadatas = data.get("metadatas") or []
     documents = data.get("documents") or []

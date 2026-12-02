@@ -8,3 +8,4 @@ class RAGState(TypedDict):
     documents: list[Document]
     answer: str
     retry_count: int
+    source_filter: list[str]

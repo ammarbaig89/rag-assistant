@@ -44,6 +44,7 @@ export default function App() {
 
   const [input, setInput] = useState('')
   const [attachedFiles, setAttachedFiles] = useState([])
+  const [mentionedDocs, setMentionedDocs] = useState([])
   const [isStreaming, setIsStreaming] = useState(false)
 
   const [apiOnline, setApiOnline] = useState(false)
@@ -242,6 +243,20 @@ export default function App() {
     const fresh = { id: makeId(), title: 'New Chat', messages: [] }
     setChats((prev) => [fresh, ...prev])
     setActiveChatId(fresh.id)
+    setMentionedDocs([])
+  }
+
+  // Selecting a PDF via @ mention (or from Knowledge Base) starts a fresh focused chat if current chat has messages
+  const handleSelectMentionDoc = (sourceName) => {
+    if (activeChat.messages.length > 0) {
+      const fresh = { id: makeId(), title: `@${sourceName.slice(0, 24)}`, messages: [] }
+      setChats((prev) => [fresh, ...prev])
+      setActiveChatId(fresh.id)
+      setMentionedDocs([sourceName])
+      showToast(`Started new chat focused on @${sourceName}`)
+      return
+    }
+    setMentionedDocs((prev) => (prev.includes(sourceName) ? prev : [...prev, sourceName]))
   }
 
   const handleDeleteChat = (id) => {
@@ -263,9 +278,13 @@ export default function App() {
     if (isStreaming) return
 
     const filesToSend = [...attachedFiles]
+    const mentionedToSend = [...mentionedDocs]
     const rawText = (overrideText !== null ? overrideText : input).trim()
     const questionText =
-      rawText || (filesToSend.length ? 'Summarize the key points from the uploaded document.' : '')
+      rawText ||
+      (filesToSend.length || mentionedToSend.length
+        ? 'Summarize the key points from the selected document.'
+        : '')
 
     if (!questionText) return
 
@@ -276,7 +295,17 @@ export default function App() {
 
     const chatId = activeChat.id
     const botMsgId = makeId()
-    const attachmentNames = [...preUploadedNames, ...filesToSend.map((f) => f.name)]
+    const attachmentNames = Array.from(
+      new Set([...preUploadedNames, ...filesToSend.map((f) => f.name), ...mentionedToSend])
+    )
+    const scopedSources =
+      mentionedToSend.length > 0
+        ? mentionedToSend
+        : filesToSend.length > 0
+        ? filesToSend.map((f) => f.name)
+        : preUploadedNames.length > 0
+        ? preUploadedNames
+        : null
 
     const userMsg = {
       id: makeId(),
@@ -334,12 +363,12 @@ export default function App() {
         chunk_embed: prev.chunk_embed,
       }))
 
-      // 2. Stream answer live via Fetch SSE
+      // 2. Stream answer live via Fetch SSE (scoped to @mentioned or just-attached PDFs if any)
       updateBot({ status: 'Searching documents…' })
       const resp = await fetch(`${API}/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: questionText }),
+        body: JSON.stringify({ question: questionText, sources: scopedSources }),
       })
 
       if (!resp.ok || !resp.body) {
@@ -508,6 +537,12 @@ export default function App() {
               onRemoveFile={(idx) =>
                 setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))
               }
+              kbDocs={docs}
+              mentionedDocs={mentionedDocs}
+              onSelectMention={handleSelectMentionDoc}
+              onRemoveMention={(src) =>
+                setMentionedDocs((prev) => prev.filter((s) => s !== src))
+              }
               onSend={() => handleSend()}
               disabled={isStreaming}
             />
@@ -547,6 +582,12 @@ export default function App() {
                 onRemoveFile={(idx) =>
                   setAttachedFiles((prev) => prev.filter((_, i) => i !== idx))
                 }
+                kbDocs={docs}
+                mentionedDocs={mentionedDocs}
+                onSelectMention={handleSelectMentionDoc}
+                onRemoveMention={(src) =>
+                  setMentionedDocs((prev) => prev.filter((s) => s !== src))
+                }
                 onSend={() => handleSend()}
                 disabled={isStreaming}
               />
@@ -559,6 +600,7 @@ export default function App() {
       <PipelineDrawer
         open={pipelineOpen}
         onClose={() => setPipelineOpen(false)}
+        docs={docs}
         traceState={traceState}
         onRunSimulation={runSimulation}
         onResetTrace={() => setTraceState({})}
@@ -582,6 +624,10 @@ export default function App() {
           docs={docs}
           onUpload={handleModalUpload}
           onDelete={handleDeleteDoc}
+          onChatWithDoc={(src) => {
+            setModal(null)
+            handleSelectMentionDoc(src)
+          }}
           uploading={uploadingModal}
           promptBanner={uploadPromptBanner}
           onClose={() => {

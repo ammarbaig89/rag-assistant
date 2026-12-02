@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 class ChatRequest(BaseModel):
     question: str
+    sources: list[str] | None = None
 
 
 class SourceItem(BaseModel):
@@ -24,6 +25,12 @@ class IngestResponse(BaseModel):
 class DocumentSummary(BaseModel):
     source: str
     chunks: int
+    pages: int = 1
+    total_chars: int = 0
+    file_hash: str = ""
+    vector_dim: int = 3072
+    embedding_model: str = ""
+    chat_model: str = ""
 
 
 class DocumentListResponse(BaseModel):

@@ -331,6 +331,7 @@ function GraphNode({ id, x, y, w, h, traceState, selectedId, onSelect }) {
 export default function PipelineDrawer({
   open,
   onClose,
+  docs = [],
   traceState,
   onRunSimulation,
   onResetTrace,
@@ -484,7 +485,7 @@ export default function PipelineDrawer({
       )}
 
       {viewMode === 'db' ? (
-        <DatabaseSimulator />
+        <DatabaseSimulator docs={docs} />
       ) : viewMode === 'graph' ? (
         <div className="flex-1 flex flex-col overflow-y-auto px-3 py-3">
           {/* Interactive Visual Node-and-Edge LangGraph Diagram */}

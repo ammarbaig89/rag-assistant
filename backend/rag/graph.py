@@ -100,7 +100,7 @@ def _get_indexed_doc_count() -> int:
         return 0
 
 
-def ask(question: str) -> dict:
+def ask(question: str, sources: list[str] | None = None) -> dict:
     """Invoke the Corrective RAG graph and return the answer with verified source metadata."""
     doc_count = _get_indexed_doc_count()
     if _is_greeting(question):
@@ -115,6 +115,7 @@ def ask(question: str) -> dict:
             "documents": [],
             "answer": "",
             "retry_count": 0,
+            "source_filter": sources or [],
         }
     )
     return {
@@ -123,7 +124,7 @@ def ask(question: str) -> dict:
     }
 
 
-def stream_ask(question: str) -> Iterator[dict]:
+def stream_ask(question: str, sources: list[str] | None = None) -> Iterator[dict]:
     """Stream live status updates, step-by-step pipeline trace telemetry, sources, and answer tokens."""
     langsmith_project = os.getenv("LANGSMITH_PROJECT", "langgraph-rag-learning")
     langsmith_enabled = os.getenv("LANGSMITH_TRACING", "false").lower() == "true"
@@ -163,17 +164,20 @@ def stream_ask(question: str) -> Iterator[dict]:
         yield {"type": "done"}
         return
 
+    source_filter = [s for s in (sources or []) if s]
     state: RAGState = {
         "question": question,
         "rewritten_question": "",
         "documents": [],
         "answer": "",
         "retry_count": 0,
+        "source_filter": source_filter,
     }
 
     # 1. Core Step: Vector Retrieval
-    yield {"type": "status", "message": "Searching documents…"}
-    yield {"type": "trace", "step": "retrieve", "status": "running", "detail": f"Embedding query with {EMBEDDING_MODEL} & searching ChromaDB (k=6)"}
+    scope_note = f" scoped to {', '.join(source_filter)}" if source_filter else ""
+    yield {"type": "status", "message": f"Searching documents{scope_note}…"}
+    yield {"type": "trace", "step": "retrieve", "status": "running", "detail": f"Embedding query with {EMBEDDING_MODEL} & searching ChromaDB{scope_note} (k=6)"}
     t0 = time.perf_counter()
     state.update(retrieve(state))
     retrieve_ms = round((time.perf_counter() - t0) * 1000)

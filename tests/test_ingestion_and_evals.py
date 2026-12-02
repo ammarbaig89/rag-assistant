@@ -113,7 +113,8 @@ def test_documents_list_and_delete_endpoints(monkeypatch):
 
     r_list = client.get("/documents")
     assert r_list.status_code == 200
-    assert r_list.json() == {"documents": [{"source": "handbook.pdf", "chunks": 12}]}
+    assert r_list.json()["documents"][0]["source"] == "handbook.pdf"
+    assert r_list.json()["documents"][0]["chunks"] == 12
 
     r_del = client.delete("/documents/handbook.pdf")
     assert r_del.status_code == 200
@@ -123,7 +124,7 @@ def test_documents_list_and_delete_endpoints(monkeypatch):
 def test_db_inspect_endpoint(monkeypatch):
     monkeypatch.setattr(
         "backend.api.routes.inspect_database",
-        lambda limit=12: {
+        lambda limit=12, source=None: {
             "collection": "knowledge_base",
             "total_chunks": 2,
             "total_documents": 1,

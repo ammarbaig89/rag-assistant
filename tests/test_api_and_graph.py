@@ -31,7 +31,7 @@ def test_ingest_rejects_non_pdf():
 
 
 def test_chat_returns_answer_and_sources(monkeypatch):
-    def fake_ask(question: str) -> dict:
+    def fake_ask(question: str, sources=None) -> dict:
         return {
             "answer": "Cancellations are free within 24 hours. [policy.pdf, page 1]",
             "sources": [{"source": "policy.pdf", "page": 1, "preview": "Cancellations..."}],
@@ -80,7 +80,7 @@ def test_route_after_grading_stops_after_max_retry():
 
 
 def test_chat_stream_sse_events(monkeypatch):
-    def fake_stream_ask(question: str):
+    def fake_stream_ask(question: str, sources=None):
         yield {"type": "status", "message": "Searching documents…"}
         yield {"type": "sources", "sources": [{"source": "doc.pdf", "page": 1, "preview": "hello"}]}
         yield {"type": "token", "text": "Hello "}
@@ -113,3 +113,30 @@ def test_preflight_greeting_and_empty_kb_fallbacks(monkeypatch):
     empty_kb_text = "".join(e["text"] for e in empty_kb_events if e["type"] == "token")
     assert "knowledge base is currently empty" in empty_kb_text
     assert "upload a PDF" in empty_kb_text
+
+
+def test_retrieve_applies_source_filter(monkeypatch):
+    from backend.rag.nodes import retrieve
+
+    captured = {}
+
+    class FakeStore:
+        def similarity_search(self, query, **kwargs):
+            captured["query"] = query
+            captured["kwargs"] = kwargs
+            return [Document(page_content="Scoped content", metadata={"source": "resume.pdf", "page": 0})]
+
+    monkeypatch.setattr("backend.rag.nodes.get_vector_store", lambda: FakeStore())
+
+    res = retrieve(
+        {
+            "question": "What are Ammar's skills?",
+            "rewritten_question": "",
+            "documents": [],
+            "answer": "",
+            "retry_count": 0,
+            "source_filter": ["resume.pdf"],
+        }
+    )
+    assert captured["kwargs"]["filter"] == {"source": "resume.pdf"}
+    assert len(res["documents"]) == 1
