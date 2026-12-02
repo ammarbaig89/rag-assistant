@@ -107,6 +107,17 @@ body,
   }
 }
 
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.edge-flow {
+  stroke-dasharray: 6 6;
+  animation: dashFlow 0.7s linear infinite;
+}
+
 .stream-cursor {
   display: inline-block;
   width: 7px;
