@@ -1,32 +1,50 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 export default function CrystalOrb() {
   const canvasRef = useRef(null)
+  const fxCanvasRef = useRef(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const fxCanvas = fxCanvasRef.current
+    if (!canvas || !fxCanvas) return
     const ctx = canvas.getContext('2d')
+    const fxCtx = fxCanvas.getContext('2d')
 
     let W = 0
     let H = 0
+    let fxW = 0
+    let fxH = 0
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
     function resize() {
       const rect = canvas.getBoundingClientRect()
       const nextW = Math.round(rect.width)
       const nextH = Math.round(rect.height)
-      if (!nextW || !nextH || (nextW === W && nextH === H)) return
-      W = nextW
-      H = nextH
-      canvas.width = Math.round(W * dpr)
-      canvas.height = Math.round(H * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      if (nextW && nextH && (nextW !== W || nextH !== H)) {
+        W = nextW
+        H = nextH
+        canvas.width = Math.round(W * dpr)
+        canvas.height = Math.round(H * dpr)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+
+      const nextFxW = window.innerWidth
+      const nextFxH = window.innerHeight
+      if (nextFxW && nextFxH && (nextFxW !== fxW || nextFxH !== fxH)) {
+        fxW = nextFxW
+        fxH = nextFxH
+        fxCanvas.width = Math.round(fxW * dpr)
+        fxCanvas.height = Math.round(fxH * dpr)
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
     }
 
     resize()
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
+    window.addEventListener('resize', resize)
 
     let isHolding = false
     let holdTime = 0
@@ -57,35 +75,35 @@ export default function CrystalOrb() {
 
     function throwLight(intensity = 1) {
       const { cx, cy } = getCenter()
-      const x = cx + ox
-      const y = cy + oy
+      const rect = canvas.getBoundingClientRect()
+      const vx = rect.left + cx + ox
+      const vy = rect.top + cy + oy
       glowEnergy = Math.min(1.4, glowEnergy + 0.9 * intensity)
 
       // Broadcast blast coordinates to the ambient background glass particles
-      const rect = canvas.getBoundingClientRect()
       window.dispatchEvent(
         new CustomEvent('ember-orb-blast', {
           detail: {
-            x: rect.left + x,
-            y: rect.top + y,
+            x: vx,
+            y: vy,
             intensity,
           },
         })
       )
 
       shockwaves.push({
-        x,
-        y,
+        x: vx,
+        y: vy,
         r: BASE_R * 0.9,
-        maxR: BASE_R * (2.5 + 0.7 * intensity),
+        maxR: BASE_R * (2.8 + 0.8 * intensity),
         alpha: 0.72 * intensity,
         width: 9,
       })
       shockwaves.push({
-        x,
-        y,
+        x: vx,
+        y: vy,
         r: BASE_R * 0.75,
-        maxR: BASE_R * (2.0 + 0.5 * intensity),
+        maxR: BASE_R * (2.2 + 0.6 * intensity),
         alpha: 0.48 * intensity,
         width: 3.5,
       })
@@ -95,8 +113,8 @@ export default function CrystalOrb() {
         const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35
         const sp = (2.5 + Math.random() * 4.2) * intensity
         sparks.push({
-          x: x + Math.cos(a) * (BASE_R * 0.85),
-          y: y + Math.sin(a) * (BASE_R * 0.85),
+          x: vx + Math.cos(a) * (BASE_R * 0.85),
+          y: vy + Math.sin(a) * (BASE_R * 0.85),
           vx: Math.cos(a) * sp,
           vy: Math.sin(a) * sp,
           r: 2.0 + Math.random() * 3.8,
@@ -313,9 +331,10 @@ export default function CrystalOrb() {
         glowEnergy = Math.min(1.25, glowEnergy + dt * 1.2)
         if (Math.random() < 0.32) {
           const a = Math.random() * Math.PI * 2
+          const rect = canvas.getBoundingClientRect()
           sparks.push({
-            x: cx + ox + Math.cos(a) * BASE_R * 0.9,
-            y: cy + oy + Math.sin(a) * BASE_R * 0.9,
+            x: rect.left + cx + ox + Math.cos(a) * BASE_R * 0.9,
+            y: rect.top + cy + oy + Math.sin(a) * BASE_R * 0.9,
             vx: Math.cos(a) * (1.2 + Math.random() * 1.8),
             vy: Math.sin(a) * (1.2 + Math.random() * 1.8) - 0.5,
             r: 1.8 + Math.random() * 2.5,
@@ -362,23 +381,70 @@ export default function CrystalOrb() {
       matterPull += (targetPull - matterPull) * (1 - Math.exp(-dt * (activeTracking ? 9 : 4.2)))
 
       ctx.clearRect(0, 0, W, H)
+      fxCtx.clearRect(0, 0, fxW, fxH)
 
       const floatY = floatYNow
       const x = cx + ox
       const y = cy + oy + floatY
 
-      // Ambient radiant glow
-      ctx.save()
-      const auraR = BASE_R * (1.42 + glowEnergy * 0.65)
-      const aura = ctx.createRadialGradient(x, y, BASE_R * 0.4, x, y, auraR)
+      // Map orb center into full-viewport coordinates for unclipped glow, shockwaves & sparks
+      const rect = canvas.getBoundingClientRect()
+      const screenX = rect.left + x
+      const screenY = rect.top + y
+
+      // Ambient radiant glow (unclipped on full-viewport FX canvas)
+      fxCtx.save()
+      const auraR = BASE_R * (1.55 + glowEnergy * 0.72)
+      const aura = fxCtx.createRadialGradient(screenX, screenY, BASE_R * 0.4, screenX, screenY, auraR)
       aura.addColorStop(0, `rgba(255, 118, 64, ${0.32 + glowEnergy * 0.35})`)
       aura.addColorStop(0.55, `rgba(255, 74, 28, ${0.11 + glowEnergy * 0.2})`)
       aura.addColorStop(1, 'rgba(255, 74, 28, 0)')
-      ctx.fillStyle = aura
-      ctx.beginPath()
-      ctx.arc(x, y, auraR, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.restore()
+      fxCtx.fillStyle = aura
+      fxCtx.beginPath()
+      fxCtx.arc(screenX, screenY, auraR, 0, Math.PI * 2)
+      fxCtx.fill()
+      fxCtx.restore()
+
+      // Shockwaves (unclipped on full-viewport FX canvas — never cut off under heading text!)
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i]
+        sw.r += (sw.maxR - sw.r) * 0.11 + 2.2
+        sw.alpha *= 0.91
+        if (sw.alpha < 0.02) {
+          shockwaves.splice(i, 1)
+          continue
+        }
+        fxCtx.save()
+        fxCtx.strokeStyle = `rgba(255, 102, 48, ${sw.alpha})`
+        fxCtx.lineWidth = sw.width * sw.alpha
+        fxCtx.beginPath()
+        fxCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2)
+        fxCtx.stroke()
+        fxCtx.restore()
+      }
+
+      // Sparks (unclipped on full-viewport FX canvas)
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i]
+        p.x += p.vx
+        p.y += p.vy
+        p.vx *= 0.96
+        p.vy *= 0.96
+        p.alpha -= p.decay
+        if (p.alpha <= 0) {
+          sparks.splice(i, 1)
+          continue
+        }
+        fxCtx.save()
+        const g = fxCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.4)
+        g.addColorStop(0, `hsla(${p.hue}, 100%, 72%, ${p.alpha})`)
+        g.addColorStop(1, `hsla(${p.hue}, 100%, 55%, 0)`)
+        fxCtx.fillStyle = g
+        fxCtx.beginPath()
+        fxCtx.arc(p.x, p.y, p.r * 2.4, 0, Math.PI * 2)
+        fxCtx.fill()
+        fxCtx.restore()
+      }
 
       // Seamless mirror reflection erased to 0% alpha (zero rectangle seam)
       ctx.save()
@@ -400,47 +466,6 @@ export default function CrystalOrb() {
       ctx.fillRect(0, eraseStart, W + 20, H - eraseStart + 40)
       ctx.restore()
 
-      // Shockwaves
-      for (let i = shockwaves.length - 1; i >= 0; i--) {
-        const sw = shockwaves[i]
-        sw.r += (sw.maxR - sw.r) * 0.11 + 2.2
-        sw.alpha *= 0.91
-        if (sw.alpha < 0.02) {
-          shockwaves.splice(i, 1)
-          continue
-        }
-        ctx.save()
-        ctx.strokeStyle = `rgba(255, 102, 48, ${sw.alpha})`
-        ctx.lineWidth = sw.width * sw.alpha
-        ctx.beginPath()
-        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.restore()
-      }
-
-      // Sparks
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const p = sparks[i]
-        p.x += p.vx
-        p.y += p.vy
-        p.vx *= 0.96
-        p.vy *= 0.96
-        p.alpha -= p.decay
-        if (p.alpha <= 0) {
-          sparks.splice(i, 1)
-          continue
-        }
-        ctx.save()
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.4)
-        g.addColorStop(0, `hsla(${p.hue}, 100%, 72%, ${p.alpha})`)
-        g.addColorStop(1, `hsla(${p.hue}, 100%, 55%, 0)`)
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * 2.4, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.restore()
-      }
-
       // Main 3D Crystal Ember Sphere
       ctx.save()
       ctx.translate(x, y)
@@ -456,6 +481,7 @@ export default function CrystalOrb() {
     return () => {
       cancelAnimationFrame(rafId)
       ro.disconnect()
+      window.removeEventListener('resize', resize)
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointermove', onMove)
       canvas.removeEventListener('pointerleave', onLeave)
@@ -465,9 +491,20 @@ export default function CrystalOrb() {
   }, [])
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="w-full h-[275px] block cursor-grab active:cursor-grabbing select-none touch-none"
-    />
+    <>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <canvas
+            ref={fxCanvasRef}
+            aria-hidden="true"
+            className="fixed inset-0 w-screen h-screen pointer-events-none z-[1]"
+          />,
+          document.body
+        )}
+      <canvas
+        ref={canvasRef}
+        className="w-full h-[275px] block cursor-grab active:cursor-grabbing select-none touch-none"
+      />
+    </>
   )
 }
