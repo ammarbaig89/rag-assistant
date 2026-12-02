@@ -151,7 +151,9 @@ export default function Sidebar({
           )}
         </div>
         {expanded && (
-          <span className="text-[11.5px] font-medium text-[#6e6760]">{docCount} PDFs</span>
+          <span className="text-[11.5px] font-medium text-[#6e6760]">
+            {docCount} {docCount === 1 ? 'PDF' : 'PDFs'}
+          </span>
         )}
       </button>
     </aside>

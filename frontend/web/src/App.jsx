@@ -274,8 +274,9 @@ export default function App() {
 
   return (
     <div className="relative flex h-screen w-screen overflow-hidden">
-      {/* Subtle studio grid behind center stage */}
+      {/* Subtle studio grid + fine matte-stone grain */}
       <div className="studio-grid fixed inset-0 pointer-events-none z-0" />
+      <div className="stone-grain fixed inset-0 pointer-events-none z-0" />
 
       {/* 60fps Expandable Glassmorphism Sidebar */}
       <div className="relative z-20 h-full">
@@ -299,12 +300,16 @@ export default function App() {
         {isEmpty ? (
           /* Zero-Scroll Centered Hero Stage */
           <div className="flex-1 flex flex-col items-center justify-center px-6 overflow-hidden">
-            <h1 className="text-center text-[2.2rem] font-bold leading-[1.18] tracking-[-0.03em] mb-0 animate-fade-up">
-              <span className="text-[#b6afa7] font-semibold">Ask Your</span>{' '}
-              <span className="text-[#1d1a18]">Documents</span>
+            <h1 className="text-center text-[2.55rem] leading-[1.12] tracking-[-0.025em] mb-0 animate-fade-up">
+              <span className="text-[#aba39b] font-medium">Ask Your</span>{' '}
+              <span className="font-editorial italic font-normal text-[2.95rem] text-[#1d1a18]">
+                Documents
+              </span>
               <br />
-              <span className="text-[#b6afa7] font-semibold">Get</span>{' '}
-              <span className="text-[#1d1a18]">Verified Answers</span>
+              <span className="text-[#aba39b] font-medium">Get</span>{' '}
+              <span className="font-editorial italic font-normal text-[2.95rem] text-[#1d1a18]">
+                Verified Answers
+              </span>
             </h1>
 
             <div className="w-full max-w-[520px] -my-1">
@@ -348,11 +353,25 @@ export default function App() {
         ) : (
           /* Scrollable Active Conversation + Pinned Bottom Composer */
           <>
-            <div className="flex-1 overflow-y-auto px-6 pt-6 pb-8">
+            <div className="flex-1 overflow-y-auto chat-scroll-mask px-6 pt-8 pb-12">
               <div className="max-w-[740px] mx-auto">
-                {activeChat.messages.map((msg) => (
-                  <MessageBubble key={msg.id} message={msg} />
-                ))}
+                {activeChat.messages.map((msg, idx) => {
+                  const prevUser =
+                    msg.role === 'assistant' && idx > 0
+                      ? activeChat.messages[idx - 1]
+                      : null
+                  return (
+                    <MessageBubble
+                      key={msg.id}
+                      message={msg}
+                      onRegenerate={
+                        prevUser && !isStreaming
+                          ? () => handleSend(prevUser.content)
+                          : undefined
+                      }
+                    />
+                  )
+                })}
                 <div ref={bottomRef} />
               </div>
             </div>
