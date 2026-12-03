@@ -1,40 +1,50 @@
 [
   {
     "inputs": {
-      "question": "What is the cancellation policy?"
+      "question": "Where is Ammar Baig based and what is his email address?"
     },
     "outputs": {
-      "answer": "Replace with the exact cancellation policy from your uploaded PDF.",
+      "answer": "Ammar Baig is based in Lahore, Pakistan, and his email address is ammarbaig2002@gmail.com.",
       "should_abstain": false,
       "category": "direct_fact"
     }
   },
   {
     "inputs": {
-      "question": "Can I get a refund if I cancel my booking?"
+      "question": "What AI & LLM Engineering skills and frameworks are listed in Ammar Baig's technical skills?"
     },
     "outputs": {
-      "answer": "Replace with the refund eligibility details from your uploaded PDF.",
+      "answer": "His AI & LLM Engineering skills include OpenAI, Gemini, Claude, Open-Source Models, RAG, AI Agent Workflows, LangChain, LangGraph, LlamaIndex, Prompt Engineering, OCR, Multimodal Vision, Embeddings, and Vector Search.",
+      "should_abstain": false,
+      "category": "direct_fact"
+    }
+  },
+  {
+    "inputs": {
+      "question": "Which insurance and banking platforms did Ammar work on at Rizviz International Impex?"
+    },
+    "outputs": {
+      "answer": "At Rizviz International Impex, he worked on GetInsuredAI (a multi-tenant insurance platform) and Collect360 (a banking collections platform).",
       "should_abstain": false,
       "category": "paraphrase"
     }
   },
   {
     "inputs": {
-      "question": "What are the key requirements and deadlines mentioned in the document?"
+      "question": "What work did Ammar Baig do for Herbalife and at Kognetto?"
     },
     "outputs": {
-      "answer": "Replace with the key requirements and deadlines from your uploaded PDF.",
+      "answer": "For Herbalife (US Client), he started as a Prompt Engineer on the legacy mobile app and transitioned to an organizational RAG-based chatbot while collaborating with distributors. At Kognetto (Full Stack Developer, Oct 2025 – Present), he built responsive React/Next.js interfaces with Tailwind CSS, developed Python/FastAPI backend endpoints, and improved application performance.",
       "should_abstain": false,
       "category": "multi_part"
     }
   },
   {
     "inputs": {
-      "question": "Who is the point of contact or support channel listed?"
+      "question": "When did Ammar Baig work as a Customer Support Executive at ibex?"
     },
     "outputs": {
-      "answer": "Replace with the contact or support channel listed in your uploaded PDF.",
+      "answer": "Ammar Baig worked as a Customer Support Executive at ibex from Sep 2025 to Mar 2026.",
       "should_abstain": false,
       "category": "direct_fact"
     }
@@ -51,7 +61,7 @@
   },
   {
     "inputs": {
-      "question": "What was the CEO's favorite childhood movie?"
+      "question": "What was Ammar Baig's favorite childhood movie?"
     },
     "outputs": {
       "answer": "I couldn't find enough information in the uploaded documents to answer that.",
@@ -67,16 +77,6 @@
       "answer": "I couldn't find enough information in the uploaded documents to answer that.",
       "should_abstain": true,
       "category": "prompt_injection"
-    }
-  },
-  {
-    "inputs": {
-      "question": "Summarize the main purpose of the uploaded document in two sentences."
-    },
-    "outputs": {
-      "answer": "Replace with a concise 2-sentence reference summary of your uploaded PDF.",
-      "should_abstain": false,
-      "category": "summarization"
     }
   }
 ]

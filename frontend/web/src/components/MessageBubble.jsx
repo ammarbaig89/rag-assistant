@@ -1,7 +1,17 @@
 import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { ChevronDown, ChevronUp, FileText, Copy, Check, RotateCcw } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Copy,
+  Check,
+  RotateCcw,
+  ThumbsUp,
+  ThumbsDown,
+  ExternalLink,
+} from 'lucide-react'
 
 /**
  * Replace inline `[filename.pdf, page N]` citations with compact Markdown links
@@ -35,9 +45,20 @@ function MiniCrystalOrb({ streaming = false }) {
   )
 }
 
-export default function MessageBubble({ message, onRegenerate }) {
+export default function MessageBubble({ message, onRegenerate, onFeedback }) {
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [sendingFeedback, setSendingFeedback] = useState(false)
+
+  const handleVote = async (score) => {
+    if (!onFeedback || sendingFeedback) return
+    setSendingFeedback(true)
+    try {
+      await onFeedback(score)
+    } finally {
+      setSendingFeedback(false)
+    }
+  }
 
   const handleCopy = () => {
     navigator.clipboard.writeText(message.content || '')
@@ -166,6 +187,51 @@ export default function MessageBubble({ message, onRegenerate }) {
                     <RotateCcw size={12.5} />
                     <span>Retry</span>
                   </button>
+                )}
+
+                {onFeedback && (
+                  <div className="inline-flex items-center gap-0.5 ml-0.5 pl-1.5 border-l border-[#1d1a18]/10">
+                    <button
+                      type="button"
+                      disabled={sendingFeedback}
+                      onClick={() => handleVote(1)}
+                      aria-label="Helpful answer"
+                      className={`p-1.5 rounded-full active:scale-90 transition-all duration-200 cursor-pointer ${
+                        message.feedbackScore === 1
+                          ? 'bg-emerald-500/15 text-emerald-700'
+                          : 'text-[#6e6760] hover:text-emerald-700 hover:bg-emerald-500/10'
+                      }`}
+                    >
+                      <ThumbsUp size={12.5} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={sendingFeedback}
+                      onClick={() => handleVote(0)}
+                      aria-label="Unhelpful answer"
+                      className={`p-1.5 rounded-full active:scale-90 transition-all duration-200 cursor-pointer ${
+                        message.feedbackScore === 0
+                          ? 'bg-rose-500/15 text-rose-700'
+                          : 'text-[#6e6760] hover:text-rose-700 hover:bg-rose-500/10'
+                      }`}
+                    >
+                      <ThumbsDown size={12.5} />
+                    </button>
+                  </div>
+                )}
+
+                {message.traceUrl && (
+                  <a
+                    href={message.traceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium
+                      text-[#6e6760] hover:text-[#c2330c] hover:bg-[#ff4a1c]/8 active:scale-95
+                      transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  >
+                    <span>View Trace</span>
+                    <ExternalLink size={11.5} />
+                  </a>
                 )}
 
                 {sources.length > 0 && (

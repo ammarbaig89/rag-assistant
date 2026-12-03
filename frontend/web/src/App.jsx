@@ -407,6 +407,11 @@ export default function App() {
               ms: evt.ms,
               detail: evt.detail,
             })
+          } else if (evt.type === 'run_info') {
+            updateBot({
+              runId: evt.run_id || null,
+              traceUrl: evt.trace_url || null,
+            })
           } else if (evt.type === 'status') {
             updateBot({ status: evt.message })
           } else if (evt.type === 'sources') {
@@ -453,6 +458,35 @@ export default function App() {
       })
     } finally {
       setIsStreaming(false)
+    }
+  }
+
+  const handleSubmitFeedback = async (chatId, msgId, runId, score) => {
+    if (!runId) return
+    try {
+      const resp = await fetch(`${API}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ run_id: runId, score, key: 'user_feedback' }),
+      })
+      if (!resp.ok) {
+        throw new Error(await resp.text())
+      }
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id !== chatId
+            ? c
+            : {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === msgId ? { ...m, feedbackScore: score } : m
+                ),
+              }
+        )
+      )
+      showToast(score >= 0.5 ? 'Positive feedback logged to LangSmith' : 'Negative feedback logged to LangSmith')
+    } catch (err) {
+      showToast(`Could not log feedback: ${err.message}`)
     }
   }
 
@@ -582,6 +616,11 @@ export default function App() {
                       onRegenerate={
                         prevUser && !isStreaming
                           ? () => handleSend(prevUser.content)
+                          : undefined
+                      }
+                      onFeedback={
+                        msg.runId
+                          ? (score) => handleSubmitFeedback(activeChat.id, msg.id, msg.runId, score)
                           : undefined
                       }
                     />

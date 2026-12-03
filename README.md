@@ -164,24 +164,41 @@ npm run dev
 | :--- | :--- |
 | `GET /health` | Health check (`{"status": "ok"}`) |
 | `POST /ingest` | Upload & index a PDF (max 20 MB, SHA-256 duplicate-safe) |
-| `POST /chat` | Synchronous Corrective RAG response (`answer` + `sources`) |
-| `POST /chat/stream` | Server-Sent Events (SSE) stream emitting `trace`, `status`, `sources`, `token`, and `done` |
-| `GET /documents` | List all indexed PDFs and their chunk counts in ChromaDB |
+| `POST /chat` | Synchronous Corrective RAG response (`answer`, `sources`, `run_id`, `trace_url`) |
+| `POST /chat/stream` | Server-Sent Events (SSE) stream emitting `trace`, `run_info`, `status`, `sources`, `token`, and `done` |
+| `POST /feedback` | Log live user 👍/👎 ratings (`score: 0.0–1.0`) directly to LangSmith Monitoring (`create_feedback`) |
+| `GET /documents` | List all indexed PDFs with per-PDF chunk, page, character, SHA-256, and model metadata |
 | `DELETE /documents/{source}` | Remove all chunks for a specific PDF from ChromaDB |
+| `GET /db/inspect` | Live ChromaDB schema stats, chunk previews, and 3,072-dim vector previews |
+
+---
+
+## LangSmith Observability, Feedback & A/B Evaluations
+
+Every chat query (`POST /chat` and `POST /chat/stream`) creates a unified LangSmith trace in project `langgraph-rag-learning` and returns its exact `run_id` and direct `trace_url`:
+- **Direct Trace Link (`View Trace`)**: Click **View Trace** in any assistant message footer to jump straight to that exact run's waterfall in LangSmith.
+- **Live User Feedback (`👍` / `👎`)**: Click thumbs-up or thumbs-down on any answer to log real `user_feedback` scores (`1.0` / `0.0`) via `POST /feedback` directly into your LangSmith Monitoring dashboard.
+- **Offline A/B Experiments (`evals/run_eval.py`)**: Includes deterministic evaluators (`abstention_quality`, `sources_present`) and Gemini LLM-as-a-judge evaluators (`faithfulness`, `answer_correctness`) with automatic free-tier `429` retry backoff and configurable `--k`:
+
+| Experiment | Config | Abstention | Sources | Faithfulness | Correctness |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `baseline-k6` | `k=6` (240-char preview judge) | 100.0% | 100.0% | 75.0% | 96.25% |
+| `tuned-k8` | `k=8` + full-context judge | 87.5% *(1 transient lock → fixed)* | 100.0% | **100.0%** | 93.75% |
 
 ---
 
 ## Testing, ChromaDB Inspection & LangSmith Evals
 
 ```powershell
-# Run all 15 offline unit tests (no API keys required)
+# Run all 20 offline unit tests (no API keys required)
 .venv\Scripts\python.exe -m pytest -v
 
 # Inspect your local ChromaDB collections & chunk count
 .venv\Scripts\python.exe -c "from backend.ingestion.vectorstore import get_vector_store; d = get_vector_store().get(include=['metadatas']); print('Total chunks:', len(d['ids']), 'Sample:', d['metadatas'][:2])"
 
-# Run a LangSmith offline evaluation experiment (requires keys + indexed PDFs)
-.venv\Scripts\python.exe -m evals.run_eval --dataset rag-assistant-eval --prefix baseline
+# Run LangSmith A/B offline evaluation experiments (requires keys + indexed PDFs)
+.venv\Scripts\python.exe -m evals.run_eval --dataset rag-assistant-eval --prefix baseline-k6 --k 6 --sync-dataset --delay 5
+.venv\Scripts\python.exe -m evals.run_eval --dataset rag-assistant-eval --prefix tuned-k8 --k 8 --delay 5
 ```
 
 > **Visual ChromaDB Schema Explorer:** Open `chroma_db/chroma.sqlite3` in **DB Browser for SQLite** or the VS Code **SQLite Viewer** extension to browse `collections`, `embeddings`, and `embedding_metadata`.

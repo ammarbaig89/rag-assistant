@@ -1,13 +1,16 @@
 import json
 import logging
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from fastapi.responses import StreamingResponse
+from langsmith import Client as LangSmithClient
 
 from backend.api.schemas import (
     ChatRequest,
     ChatResponse,
+    FeedbackRequest,
+    FeedbackResponse,
     IngestResponse,
     DocumentListResponse,
 )
@@ -121,3 +124,35 @@ def chat_stream(request: ChatRequest):
             "X-Accel-Buffering": "no",
         },
     )
+
+
+def _get_langsmith_client() -> LangSmithClient:
+    return LangSmithClient()
+
+
+@router.post("/feedback", response_model=FeedbackResponse)
+def submit_feedback(request: FeedbackRequest):
+    """Log live user thumbs-up / thumbs-down feedback directly into LangSmith Monitoring."""
+    run_id = request.run_id.strip()
+    try:
+        UUID(run_id)
+    except ValueError:
+        raise HTTPException(400, "Invalid run_id format (expected UUID).")
+
+    try:
+        client = _get_langsmith_client()
+        fb = client.create_feedback(
+            run_id=run_id,
+            key=request.key or "user_feedback",
+            score=request.score,
+            comment=request.comment,
+        )
+        return {
+            "status": "ok",
+            "feedback_id": str(getattr(fb, "id", "")),
+            "run_id": run_id,
+            "score": request.score,
+        }
+    except Exception as exc:
+        logger.exception("Failed to submit LangSmith feedback for run %s", run_id)
+        raise HTTPException(502, f"Could not submit feedback to LangSmith: {exc}")

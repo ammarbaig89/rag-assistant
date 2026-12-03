@@ -16,9 +16,9 @@ A step-by-step, learning-first roadmap for building a **Document Knowledge-Base 
 | **Phase 3** | LangGraph Corrective RAG (`M3`) | ✅ **DONE** | `backend/rag/` (`state`, `prompts`, `nodes`, `graph`) + single-call batch grader + SSE `stream_ask()` |
 | **Phase 4** | Grounding, Abstention & Fallbacks (`M4`) | ✅ **DONE** | Grounded citations, greeting & empty-KB fallbacks, fast-path abstention verified live |
 | **Phase 5** | FastAPI Backend & React UI (`M5`) | ✅ **DONE** | Layered FastAPI SSE API + flagship React/Vite/Tailwind UI + Live Visual LangGraph Flow Simulator |
-| **Phase 6** | LangSmith Tracing & Debugging (`M6`) | 🟡 **Wired — Inspect Live** | API key verified & tracing enabled; open `smith.langchain.com` to inspect live traces |
-| **Phase 7** | Evaluation Datasets & Experiments (`M7`) | 🟡 **Code Built — Run Evals** | `evals/` harness built & unit-tested; customize `sample_dataset.json` and run 2 experiments in LangSmith |
-| **Phase 8** | Testing & Production Hardening (`M8`) | 🟡 **Core Hardened — Optional Left** | 15/15 tests, dedupe, structured grading, prompt-injection defense done; memory/auth/hybrid/OCR optional |
+| **Phase 6** | LangSmith Tracing & Debugging (`M6`) | ✅ **DONE** | Live unified traces (`run_id` + `trace_url`), direct `View Trace` UI links, and live 👍/👎 `POST /feedback` verified in LangSmith |
+| **Phase 7** | Evaluation Datasets & Experiments (`M7`) | ✅ **DONE** | Grounded 8-question dataset + A/B experiments (`baseline-k6` vs `tuned-k8`, 100% faithfulness) run & compared in LangSmith |
+| **Phase 8** | Testing & Production Hardening (`M8`) | 🟡 **Core Hardened — Optional Left** | 20/20 pytest + 7/7 live HTTP service tests, dedupe, batch grading, 429 retry, prompt-injection defense done; memory/auth/hybrid/OCR optional |
 
 ---
 
@@ -61,15 +61,15 @@ A step-by-step, learning-first roadmap for building a **Document Knowledge-Base 
   - Persistent Document & Query History modal
   - Live asynchronous **Visual LangGraph Pipeline Flow** node-state graph & simulator
 
-### 🟡 Phase 6: LangSmith Tracing & Debugging (`M6`) — WIRED (PENDING LIVE INSPECTION)
+### ✅ Phase 6: LangSmith Tracing & Debugging (`M6`) — DONE
 - [x] `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY` verified connected, project `langgraph-rag-learning`.
-- [ ] Open [smith.langchain.com](https://smith.langchain.com/) → **Tracing Projects → `langgraph-rag-learning`**, inspect a real chat trace (`retrieve`, `grade_documents`, `rewrite_question`, `generate`), and verify node latencies & token counts.
+- [x] Unified root tracing with exact `run_id` + cached direct `trace_url` in both `/chat` and `/chat/stream`.
+- [x] Live 👍 / 👎 feedback buttons + direct **View Trace** links in assistant messages backed by `POST /feedback` (`client.create_feedback`) verified live in LangSmith.
 
-### 🟡 Phase 7: Evaluation Datasets & Experiments (`M7`) — CODE BUILT (PENDING EXPERIMENT RUN)
-- [x] Starter dataset (`evals/sample_dataset.json`), deterministic + Gemini LLM-as-a-judge evaluators (`evals/evaluators.py`), and LangSmith experiment runner (`evals/run_eval.py`) implemented and unit-tested.
-- [ ] Customize `evals/sample_dataset.json` with 15–30 real questions & reference answers from your uploaded PDFs.
-- [ ] Run baseline experiment (`python -m evals.run_eval --dataset rag-assistant-eval --prefix baseline`).
-- [ ] Change **one** variable (e.g., `chunk_size`, `k`, or prompt), re-run with `--prefix exp-2`, and compare both runs in LangSmith.
+### ✅ Phase 7: Evaluation Datasets & Experiments (`M7`) — DONE
+- [x] Grounded 8-question dataset (`evals/sample_dataset.json`) covering direct facts, paraphrases, multi-part queries, unanswerable abstention, and prompt injection.
+- [x] Deterministic + Gemini LLM-as-a-judge evaluators (`evals/evaluators.py`) with automatic `429` retry backoff and full-context faithfulness scoring.
+- [x] Ran and compared **Experiment 1 (`baseline-k6`)** vs **Experiment 2 (`tuned-k8`)** live in LangSmith (`faithfulness` improved `75% → 100%`, `sources_present: 100%`).
 
 ### 🟡 Phase 8: Testing & Production Hardening (`M8`) — CORE HARDENED (OPTIONAL ENTERPRISE ITEMS LEFT)
 - [x] **15/15 offline `pytest` unit tests** passing (`tests/test_api_and_graph.py`, `tests/test_ingestion_and_evals.py`).
@@ -90,7 +90,7 @@ A step-by-step, learning-first roadmap for building a **Document Knowledge-Base 
 - [x] Upload a PDF and inspect indexed chunks.
 - [x] Answer a supported question with verified filename and page metadata.
 - [x] Abstain cleanly on an unsupported question (plus Greeting & Empty-KB fallbacks).
-- [ ] Find and inspect a live request trace in LangSmith (**Phase 6**).
+- [x] Find and inspect a live request trace in LangSmith (**Phase 6**).
 - [x] Diagnose retrieval failure vs. generation failure.
-- [ ] Customize the evaluation dataset and compare two LangSmith experiments (**Phase 7**).
-- [x] Core production hardening & automated `pytest` suite passing (**Phase 8**).
+- [x] Customize the evaluation dataset and compare two LangSmith experiments (**Phase 7**).
+- [x] Core production hardening & automated `pytest` + live service-level test suite passing (**Phase 8**).

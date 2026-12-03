@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ChatRequest(BaseModel):
@@ -15,6 +15,22 @@ class SourceItem(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     sources: list[SourceItem]
+    run_id: str | None = None
+    trace_url: str | None = None
+
+
+class FeedbackRequest(BaseModel):
+    run_id: str
+    score: float = Field(ge=0.0, le=1.0)
+    key: str = "user_feedback"
+    comment: str | None = None
+
+
+class FeedbackResponse(BaseModel):
+    status: str
+    feedback_id: str
+    run_id: str
+    score: float
 
 
 class IngestResponse(BaseModel):

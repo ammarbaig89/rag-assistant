@@ -1,8 +1,9 @@
+import os
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from backend.core.config import CHAT_MODEL
+from backend.core.config import CHAT_MODEL, RETRIEVAL_K
 from backend.ingestion.vectorstore import get_vector_store
 from backend.rag.prompts import BATCH_GRADE_PROMPT, REWRITE_PROMPT, ANSWER_PROMPT
 from backend.rag.state import RAGState
@@ -47,7 +48,8 @@ def get_grader_chain():
 def retrieve(state: RAGState) -> dict:
     query = state.get("rewritten_question") or state["question"]
     sources = state.get("source_filter") or []
-    search_kwargs: dict = {"k": 6}
+    k = int(os.getenv("RETRIEVAL_K", str(RETRIEVAL_K)))
+    search_kwargs: dict = {"k": k}
     if len(sources) == 1:
         search_kwargs["filter"] = {"source": sources[0]}
     elif len(sources) > 1:

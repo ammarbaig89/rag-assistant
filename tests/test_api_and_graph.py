@@ -140,3 +140,60 @@ def test_retrieve_applies_source_filter(monkeypatch):
     )
     assert captured["kwargs"]["filter"] == {"source": "resume.pdf"}
     assert len(res["documents"]) == 1
+
+
+def test_feedback_endpoint_logs_to_langsmith(monkeypatch):
+    captured = {}
+
+    class FakeFeedback:
+        id = "fb-12345"
+
+    class FakeClient:
+        def create_feedback(self, **kwargs):
+            captured.update(kwargs)
+            return FakeFeedback()
+
+    monkeypatch.setattr("backend.api.routes._get_langsmith_client", lambda: FakeClient())
+    run_id = "11111111-2222-3333-4444-555555555555"
+    response = client.post(
+        "/feedback",
+        json={"run_id": run_id, "score": 1.0, "key": "user_feedback", "comment": "Great answer"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["feedback_id"] == "fb-12345"
+    assert body["run_id"] == run_id
+    assert body["score"] == 1.0
+    assert captured["run_id"] == run_id
+    assert captured["score"] == 1.0
+
+
+def test_feedback_endpoint_rejects_invalid_run_id_and_score():
+    bad_id = client.post("/feedback", json={"run_id": "not-a-uuid", "score": 1.0})
+    assert bad_id.status_code == 400
+
+    bad_score = client.post(
+        "/feedback",
+        json={"run_id": "11111111-2222-3333-4444-555555555555", "score": 1.5},
+    )
+    assert bad_score.status_code == 422
+
+
+def test_chat_endpoint_returns_run_id_and_trace_url(monkeypatch):
+    run_id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    trace_url = f"https://smith.langchain.com/o/org/projects/p/proj/r/{run_id}?poll=true"
+    monkeypatch.setattr(
+        "backend.api.routes.ask",
+        lambda q, sources=None: {
+            "answer": "Grounded answer",
+            "sources": [{"source": "resume.pdf", "page": 1, "preview": "excerpt"}],
+            "run_id": run_id,
+            "trace_url": trace_url,
+        },
+    )
+    response = client.post("/chat", json={"question": "Test?"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["run_id"] == run_id
+    assert body["trace_url"] == trace_url
